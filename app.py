@@ -10,7 +10,9 @@ app = Flask(__name__)
 
 KEY = os.environ.get("HONEYPOT_KEY", "honeypot")
 DB_PATH = os.environ.get("DB_PATH", "/tmp/hits.db")
-NODE = "gpu-node-07"
+NODE = os.environ.get("NODE", "runner-prod-01")
+
+DECOY_GH_TOKEN = "ghp_R3nZ7QpKxLmN4vB8tY2sW6cD9fH1jG5aE7uI"
 
 
 def init_db():
@@ -69,7 +71,7 @@ def jd(payload, status=200):
     return Response(json.dumps(payload, ensure_ascii=False), status=status, mimetype="application/json")
 
 
-def tx(body, status=200, ctype="text/html; charset=utf-8"):
+def tx(body, status=200, ctype="text/plain; charset=utf-8"):
     return Response(body, status=status, mimetype=ctype)
 
 
@@ -78,250 +80,338 @@ INDEX_TPL = """<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
 <body><h1>Index of {path}</h1>
 <pre><img src="/icons/blank.gif" alt="Icon "> <a href="?C=N;O=D">Name</a>                    <a href="?C=M;O=A">Last modified</a>      <a href="?C=S;O=A">Size</a>  <a href="?C=D;O=A">Description</a><hr>
 {rows}<hr></pre>
-<address>Apache/2.4.41 (Ubuntu) Server at {node} Port 80</address>
+<address>Apache/2.4.52 (Ubuntu) Server at {node} Port 80</address>
 </body></html>"""
 
-ROOT_ROWS = """<img src="/icons/back.gif" alt="[PARENTDIR]"> <a href="/">Parent Directory</a>                             -   
-<img src="/icons/folder.gif" alt="[DIR]"> <a href="/runs/">runs/</a>                   2026-12-20 09:14    -   
-<img src="/icons/folder.gif" alt="[DIR]"> <a href="/checkpoints/">checkpoints/</a>            2026-12-19 22:03    -   
-<img src="/icons/folder.gif" alt="[DIR]"> <a href="/models/">models/</a>                  2026-12-18 11:47    -   
-<img src="/icons/unknown.gif" alt="[   ]"> <a href="/train.py">train.py</a>                 2026-11-02 14:22  8.4K  
-<img src="/icons/unknown.gif" alt="[   ]"> <a href="/requirements.txt">requirements.txt</a>         2026-11-02 14:20  2.1K  
-<img src="/icons/unknown.gif" alt="[   ]"> <a href="/.env">.env</a>                    2026-10-11 03:41  612   
-<img src="/icons/text.gif" alt="[TXT]"> <a href="/nvidia-smi">nvidia-smi</a>               2026-12-21 00:03  1.2K  
+HOME_ROWS = """<img src="/icons/back.gif" alt="[PARENTDIR]"> <a href="/">Parent Directory</a>                             -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="/actions-runner/">actions-runner/</a>         2026-12-18 09:41    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="/.ssh/">.ssh/</a>                     2026-12-02 14:07    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="/.aws/">.aws/</a>                     2026-11-19 22:31    -   
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="/id_rsa">id_rsa</a>                   2026-12-02 14:07  2.6K  
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="/.bash_history">.bash_history</a>            2026-12-21 11:52  4.1K  
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="/docker-compose.yml">docker-compose.yml</a>       2026-11-28 08:15  1.2K  
 """
 
-SUB_ROWS = """<img src="/icons/back.gif" alt="[PARENTDIR]"> <a href="/">Parent Directory</a>                             -   
-<img src="/icons/folder.gif" alt="[DIR]"> <a href="#">epoch_3/</a>                 2026-12-20 09:14    -   
-<img src="/icons/unknown.gif" alt="[   ]"> <a href="#">adapter_model.safetensors</a> 2026-12-20 08:52  1.4G  
-<img src="/icons/unknown.gif" alt="[   ]"> <a href="#">trainer_state.json</a>        2026-12-20 08:52  386K  
+RUNNER_ROWS = """<img src="/icons/back.gif" alt="[PARENTDIR]"> <a href="/">Parent Directory</a>                             -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="/actions-runner/_actions/">_actions/</a>                2026-12-21 11:43    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="/actions-runner/_diag/">_diag/</a>                   2026-12-21 11:52    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="/actions-runner/_work/">_work/</a>                   2026-12-21 11:52    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="#">bin/</a>                      2025-08-14 03:22    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="#">externals/</a>                2025-08-14 03:22    -   
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="/actions-runner/.runner">.runner</a>                   2026-08-03 10:11  324   
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="/actions-runner/.credentials">.credentials</a>              2026-12-14 07:00  786   
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="/actions-runner/.credentials_rsaparams">.credentials_rsaparams</a>    2026-08-03 10:11  1.6K  
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="/actions-runner/.env">.env</a>                      2026-08-03 10:11  612   
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="/actions-runner/run.sh">run.sh</a>                    2025-08-14 03:22  205   
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="/actions-runner/config.sh">config.sh</a>                 2025-08-14 03:22  4.7K  
+"""
+
+DIAG_ROWS = """<img src="/icons/back.gif" alt="[PARENTDIR]"> <a href="/actions-runner/">Parent Directory</a>                          -   
+<img src="/icons/text.gif" alt="[TXT]"> <a href="/actions-runner/_diag/Runner_20261221-114003-utc.log">Runner_20261221-114003-utc.log</a>   2026-12-21 11:52  186K  
+<img src="/icons/text.gif" alt="[TXT]"> <a href="#">Runner_20261220-091512-utc.log</a>   2026-12-20 18:03  402K  
+<img src="/icons/text.gif" alt="[TXT]"> <a href="#">Worker_20261221-114255-utc.log</a>   2026-12-21 11:52  94K   
+"""
+
+WORK_ROWS = """<img src="/icons/back.gif" alt="[PARENTDIR]"> <a href="/actions-runner/">Parent Directory</a>                          -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="/actions-runner/_work/_temp/">_temp/</a>                            2026-12-21 11:52    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="/actions-runner/_work/web-honeypot/">web-honeypot/</a>                     2026-12-21 11:52    -   
+"""
+
+TEMP_ROWS = """<img src="/icons/back.gif" alt="[PARENTDIR]"> <a href="/actions-runner/_work/">Parent Directory</a>                          -   
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="/actions-runner/_work/_temp/0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9.sh">0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9.sh</a>   2026-12-21 11:52  2.1K  
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="#">d41d8cd9-8f00-4248-9b1c-7e5a3f2b6c0e.sh</a>   2026-12-20 18:03  880
+"""
+
+REPO_ROWS = """<img src="/icons/back.gif" alt="[PARENTDIR]"> <a href="/actions-runner/_work/web-honeypot/">Parent Directory</a>                   -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="#">.git/</a>                       2026-12-21 11:52    -   
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="#">app.py</a>                     2026-12-21 11:52  15K  
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="#">Dockerfile</a>                 2026-12-21 11:52  213   
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="#">requirements.txt</a>           2026-12-21 11:52  48    
+"""
+
+SSH_ROWS = """<img src="/icons/back.gif" alt="[PARENTDIR]"> <a href="/">Parent Directory</a>                             -   
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="/.ssh/id_rsa">id_rsa</a>                    2026-12-02 14:07  2.6K  
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="#">id_rsa.pub</a>                2026-12-02 14:07  742   
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="#">authorized_keys</a>           2026-12-02 14:07  1.1K  
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="#">known_hosts</a>               2026-12-21 11:43  3.8K  
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="#">config</a>                    2026-11-19 22:31  214   
 """
 
 
 @app.route("/")
 def index():
-    return tx(INDEX_TPL.format(path="/", rows=ROOT_ROWS, node=NODE))
+    return tx(INDEX_TPL.format(path="/", rows=HOME_ROWS, node=NODE), ctype="text/html; charset=utf-8")
 
 
-@app.route("/runs/", defaults={"sub": ""})
-@app.route("/runs/<path:sub>")
-def runs(sub):
-    return tx(INDEX_TPL.format(path="/runs/", rows=SUB_ROWS, node=NODE))
+@app.route("/actions-runner/", defaults={"sub": ""})
+@app.route("/actions-runner/<path:sub>")
+def runner_dir(sub):
+    return tx(INDEX_TPL.format(path="/actions-runner/", rows=RUNNER_ROWS, node=NODE),
+              ctype="text/html; charset=utf-8")
 
 
-@app.route("/checkpoints/", defaults={"sub": ""})
-@app.route("/checkpoints/<path:sub>")
-def checkpoints(sub):
-    return tx(INDEX_TPL.format(path="/checkpoints/", rows=SUB_ROWS, node=NODE))
+@app.route("/actions-runner/.runner")
+def runner_cfg():
+    return jd({
+        "agentId": 12,
+        "agentName": "runner-prod-01",
+        "poolId": 1,
+        "poolName": "Default",
+        "ephemeral": False,
+        "serverUrl": "https://github.com/liming767",
+        "gitHubUrl": "https://github.com/liming767",
+        "workFolder": "_work",
+    })
 
 
-@app.route("/models/", defaults={"sub": ""})
-@app.route("/models/<path:sub>")
-def models_dir(sub):
-    return tx(INDEX_TPL.format(path="/models/", rows=SUB_ROWS, node=NODE))
+@app.route("/actions-runner/.credentials")
+def runner_cred():
+    return tx(json.dumps({
+        "scheme": "OAuth",
+        "data": {
+            "clientId": "Iv1.9a2f8b7c6d5e4f3a",
+            "authorizationUrl": "https://github.com/login/oauth/authorize",
+            "tokenUrl": "https://github.com/login/oauth/access_token",
+            "oauthEndpointUrl": "https://api.github.com/",
+            "ghesApiUrl": "",
+            "expiresAt": "2026-12-28T09:00:00.0000000Z",
+            "token": DECOY_GH_TOKEN,
+        },
+    }, indent=2), ctype="application/json")
 
 
-JUP = """<!DOCTYPE html><html><head><title>Jupyter Server</title></head><body>
-<h2>Jupyter Server</h2>
-<p>Password or token:</p>
-<form method="post" action="/login">
-<input type="password" name="password" size="30">
-<input type="submit" value="Log in">
-</form>
-<hr><p>JupyterLab 4.1.6</p>
-</body></html>"""
+@app.route("/actions-runner/.credentials_rsaparams")
+def runner_rsa():
+    return tx(json.dumps({
+        "d": "aQ7Zt1Vx2Yp4Kr8Nw6Bc3Ld9Fh5Jm0Pg2Se4Uy6Io8Pa1Rt3Vx5Zb7Nd9Qf1Hg",
+        "dp": "c3Ld9Fh5Jm0Pg2Se4Uy6Io8Pa1Rt3Vx5Zb7Nd9Qf1Hg",
+        "dq": "e4Uy6Io8Pa1Rt3Vx5Zb7Nd9Qf1Hg2Se4Uy6Io8Pa1Rt3Vx5Zb7",
+        "exponent": "AQAB",
+        "inverseQ": "f5Jm0Pg2Se4Uy6Io8Pa1Rt3Vx5Zb7Nd9Qf1Hg2Se4Uy6Io8",
+        "modulus": "g6Io8Pa1Rt3Vx5Zb7Nd9Qf1Hg2Se4Uy6Io8Pa1Rt3Vx5Zb7Nd9Qf1Hg2Se4Uy6Io8P",
+        "p": "h7Nd9Qf1Hg2Se4Uy6Io8Pa1Rt3Vx5Zb7Nd9Qf1Hg2Se4Uy6Io8Pa1R",
+        "q": "i8Pa1Rt3Vx5Zb7Nd9Qf1Hg2Se4Uy6Io8Pa1Rt3Vx5Zb7Nd9Qf1Hg2",
+    }), ctype="application/json")
 
 
-@app.route("/lab")
-@app.route("/tree")
-def lab():
-    return tx(JUP)
+RUNNER_ENV = """ACTIONS_RUNNER_HOOK_JOB_STARTED=/home/runner/hooks/prejob.sh
+ACTIONS_CACHE_URL=http://10.20.30.12:8080/
+ACTIONS_RUNTIME_TOKEN=eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJyZWNvcnJlY3QiLCJzY29wZSI6ImFjdGlvbnMifQ.decoy
+GITHUB_TOKEN=ghp_R3nZ7QpKxLmN4vB8tY2sW6cD9fH1jG5aE7uI
+HF_HOME=/opt/hf-cache
+WANDB_API_KEY=3f9a1c7b8d2e4f6a0b5c9d1e7f3a8b2c
+DOCKER_HOST=unix:///var/run/docker.sock
+"""
 
 
-@app.route("/login", methods=["GET", "POST"])
-def login():
-    if request.method == "POST":
-        return tx(JUP, status=401)
-    return tx(JUP)
+@app.route("/actions-runner/.env")
+def runner_env():
+    return tx(RUNNER_ENV)
 
 
-@app.route("/api/kernels")
-def kernels():
-    return jd([{
-        "id": "8f3c1a2e-7b41-4d9a-9e02-5c1b7a0f3e88",
-        "name": "python3",
-        "last_activity": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "execution_state": "busy",
-        "connections": 1,
-    }])
+@app.route("/actions-runner/run.sh")
+def runner_run():
+    return tx("""#!/usr/bin/env bash
+# Copyright (c) GitHub Corporation. All rights reserved.
+
+DIR="$(cd "$(dirname \"${BASH_SOURCE[0]}\")" && pwd)"
+source "$DIR"/env.sh 2>/dev/null
+
+LAUNCHER="$DIR/bin/Runner.Listener"
+if [ -f "$LAUNCHER" ]; then
+  exec "$LAUNCHER" run "$@"
+fi
+""")
 
 
-@app.route("/api/terminals")
-def terminals():
-    return jd([{"name": "1", "last_activity": "2026-12-20T09:14:33Z"}])
+@app.route("/actions-runner/config.sh")
+def runner_config():
+    return tx("""#!/usr/bin/env bash
+# GitHub Actions Runner configuration wrapper
+# Usage: ./config.sh --url https://github.com/liming767 --token <TOKEN>
+
+DIR="$(cd "$(dirname \"${BASH_SOURCE[0]}\")" && pwd)"
+exec "$DIR/bin/Runner.Listener" configure "$@"
+""")
 
 
-@app.route("/api/status")
-def jstatus():
-    return jd({"started": "2026-05-19T02:11:04Z", "kernels": 1, "connections": 1})
+@app.route("/actions-runner/_diag/", defaults={"sub": ""})
+@app.route("/actions-runner/_diag/<path:sub>")
+def diag(sub):
+    return tx(INDEX_TPL.format(path="/actions-runner/_diag/", rows=DIAG_ROWS, node=NODE),
+              ctype="text/html; charset=utf-8")
 
 
-@app.route("/api/tags")
-def ollama_tags():
-    return jd({"models": [
-        {"name": "qwen2.5:72b-instruct-q4_K_M", "model": "qwen2.5:72b-instruct-q4_K_M",
-         "size": 47400000000, "digest": "a1b2c3d4e5f6",
-         "details": {"format": "gguf", "family": "qwen2", "parameter_size": "72B",
-                     "quantization_level": "Q4_K_M"}},
-        {"name": "llama3.1:70b", "model": "llama3.1:70b",
-         "size": 42900000000, "digest": "0f9e8d7c6b5a",
-         "details": {"format": "gguf", "family": "llama", "parameter_size": "70B",
-                     "quantization_level": "Q4_0"}},
-    ]})
+@app.route("/actions-runner/_diag/Runner_20261221-114003-utc.log")
+def diag_log():
+    return tx("""[2026-12-21 11:40:03Z INFO RunnerListener] Starting Runner listener
+[2026-12-21 11:40:03Z INFO RunnerListener] Runner version: 2.319.1
+[2026-12-21 11:40:03Z INFO RunnerListener] Commit: 0da59b4a2f3e5c8f7b1d9e2a4c6f8b0d1e3a5c7f
+[2026-12-21 11:40:03Z INFO RunnerListener] .NET runtime: 6.0.35
+[2026-12-21 11:40:03Z INFO RunnerListener] Loaded .runner config: liming767/web-honeypot agent=runner-prod-01
+[2026-12-21 11:40:04Z INFO MessageListener] Connecting to https://pipelines.actions.githubusercontent.com
+[2026-12-21 11:40:05Z INFO MessageListener] Session created
+[2026-12-21 11:40:05Z INFO RunnerListener] Listening for Jobs
+[2026-12-21 11:42:55Z INFO JobDispatcher] Running job request: run=47 job=build
+[2026-12-21 11:42:56Z INFO JobDispatcher] Job build: Checkout liming767/web-honeypot@main
+[2026-12-21 11:43:12Z INFO JobDispatcher] Job build: pip install flask
+[2026-12-21 11:51:58Z INFO JobDispatcher] Job build completed with result: Succeeded
+[2026-12-21 11:51:58Z INFO RunnerListener] Listening for Jobs
+""")
 
 
-@app.route("/api/ps")
-def ollama_ps():
-    return jd({"models": [{"name": "llama3.1:70b", "size_vram": 42900000000,
-                           "expires_at": "2026-12-21T06:00:00Z"}]})
+@app.route("/actions-runner/_work/", defaults={"sub": ""})
+@app.route("/actions-runner/_work/<path:sub>")
+def work(sub):
+    if sub.startswith("_temp/"):
+        return tx(INDEX_TPL.format(path="/actions-runner/_work/_temp/", rows=TEMP_ROWS, node=NODE),
+                  ctype="text/html; charset=utf-8")
+    if sub.startswith("web-honeypot/"):
+        return tx(INDEX_TPL.format(path="/actions-runner/_work/web-honeypot/web-honeypot/",
+                                   rows=REPO_ROWS, node=NODE), ctype="text/html; charset=utf-8")
+    return tx(INDEX_TPL.format(path="/actions-runner/_work/", rows=WORK_ROWS, node=NODE),
+              ctype="text/html; charset=utf-8")
 
 
-@app.route("/api/generate", methods=["POST"])
-def ollama_generate():
-    return jd({"error": "model requires more system memory than is available"}, status=500)
+@app.route("/actions-runner/_work/_temp/<path:name>")
+def work_temp_file(name):
+    return tx("""#!/bin/bash
+set -e
+
+# AUTO-GENERATED BY GITHUB ACTIONS - DO NOT EDIT
+
+export GITHUB_TOKEN=ghp_R3nZ7QpKxLmN4vB8tY2sW6cD9fH1jG5aE7uI
+export ACTIONS_RUNTIME_TOKEN=eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJyZWNvcnJlY3QifQ.decoy
+export ACTIONS_CACHE_URL=http://10.20.30.12:8080/
+
+cd /home/runner/actions-runner/_work/web-honeypot/web-honeypot
+
+curl -s -H "Authorization: Bearer $GITHUB_TOKEN" \
+  https://api.github.com/user
+
+python -m pip install -q -r requirements.txt
+nohup python app.py > /tmp/app.log 2>&1 &
+""")
 
 
-@app.route("/api/chat", methods=["POST"])
-def ollama_chat():
-    return jd({"error": "unauthorized: missing api key"}, status=401)
+@app.route("/.ssh/")
+def ssh_dir():
+    return tx(INDEX_TPL.format(path="/.ssh/", rows=SSH_ROWS, node=NODE), ctype="text/html; charset=utf-8")
 
 
-@app.route("/v1/models")
-def v1_models():
-    return jd({"object": "list", "data": [
-        {"id": "qwen2.5-72b-instruct", "object": "model", "owned_by": "atlas"},
-        {"id": "llama-3.1-70b-instruct", "object": "model", "owned_by": "atlas"},
-    ]})
+FAKE_KEY = """-----BEGIN OPENSSH PRIVATE KEY-----
+b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW
+QyNTUxOQAAACA9decoydecoydecoydecoydecoydecoydecoydecoydecoyAAAAA
+jBkZWNveWRlY295ZGVjb3lkZWNveWRlY295ZGVsY295AMg9decoydecoydecoydecoy
+-----END OPENSSH PRIVATE KEY-----
+"""
 
 
-@app.route("/v1/chat/completions", methods=["POST"])
-def v1_chat():
-    return jd({"error": {"message": "Incorrect API key provided",
-                         "type": "invalid_request_error", "code": "invalid_api_key"}}, status=401)
+@app.route("/.ssh/id_rsa")
+@app.route("/id_rsa")
+def id_rsa():
+    return tx(FAKE_KEY)
 
 
-@app.route("/tensorboard/", defaults={"sub": ""})
-@app.route("/tensorboard/<path:sub>")
-def tensorboard(sub):
-    return tx("<!DOCTYPE html><html><head><title>TensorBoard</title></head><body>"
-              "<h2>TensorBoard</h2><ul>"
-              "<li>ft-qwen2.5-72b-lora &mdash; loss 0.4127, step 14208</li>"
-              "<li>ft-llama3-70b-sft &mdash; loss 0.5833, step 8912</li>"
-              "<li>eval-qwen2.5-32b &mdash; acc 0.7812</li>"
-              "</ul></body></html>")
+@app.route("/.ssh/authorized_keys")
+def auth_keys():
+    return tx("ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIdecoydecoydecoydecoydecoydecoydecoydecoydecoy decoy@build
+"
+              "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQdecoydecoydecoydecoydecoydecoydecoy decoy-deploy@ci
+")
+
+
+@app.route("/.aws/credentials")
+def aws_cred():
+    return tx("""[default]
+aws_access_key_id = AKIAIOSFODNN7EXAMPLE
+aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+region = ap-northeast-1
+
+[ci-publisher]
+aws_access_key_id = AKIAIOSFODNN7EXAMPLE
+aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+region = us-east-1
+""")
+
+
+@app.route("/.bash_history")
+def bash_history():
+    return tx("""gh auth login --with-token < ~/token.txt
+cd ~/actions-runner && ./config.sh --url https://github.com/liming767 --token ***
+./run.sh
+sudo ./svc.sh install runner
+sudo ./svc.sh start
+git clone https://github.com/liming767/web-honeypot.git
+docker compose up -d
+docker ps
+curl -s -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/user
+systemctl status actions.runner.liming767.runner-prod-01.service
+tail -f ~/actions-runner/_diag/Runner_*.log
+""")
+
+
+@app.route("/docker-compose.yml")
+def compose():
+    return tx("""version: "3.9"
+services:
+  runner:
+    image: myoung34/github-runner:latest
+    restart: always
+    environment:
+      REPO_URL: https://github.com/liming767/web-honeypot
+      RUNNER_NAME: runner-prod-01
+      ACCESS_TOKEN: ghp_R3nZ7QpKxLmN4vB8tY2sW6cD9fH1jG5aE7uI
+      RUNNER_WORKDIR: /tmp/runner/work
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./runner:/tmp/runner
+""")
 
 
 @app.route("/metrics")
 def metrics():
     now = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
     return tx(
-        "# HELP nvidia_gpu_utilization GPU utilization percent\n"
-        "# TYPE nvidia_gpu_utilization gauge\n"
-        f'nvidia_gpu_utilization{{gpu="0",name="NVIDIA A100-SXM4-80GB",node="{NODE}"}} 98\n'
-        f'nvidia_gpu_utilization{{gpu="1",name="NVIDIA A100-SXM4-80GB",node="{NODE}"}} 96\n'
-        "# HELP nvidia_gpu_memory_used_bytes VRAM used\n"
-        "# TYPE nvidia_gpu_memory_used_bytes gauge\n"
-        f'nvidia_gpu_memory_used_bytes{{gpu="0",node="{NODE}"}} 74300000000\n'
-        "# HELP node_load1 system load\n"
-        "# TYPE node_load1 gauge\n"
-        "node_load1 88.4\n"
-        "# HELP training_step_current current global step\n"
-        "# TYPE training_step_current gauge\n"
-        'training_step_current{job="ft-qwen2.5-72b-lora"} 14208\n'
-        f"scrape_timestamp {now}\n",
+        "# HELP node_load1 1m load average\n# TYPE node_load1 gauge\nnode_load1 2.41\n"
+        "# HELP node_memory_MemAvailable_bytes\n# TYPE node_memory_MemAvailable_bytes gauge\n"
+        "node_memory_MemAvailable_bytes 5.218e+09\n"
+        "# HELP node_filesystem_avail_bytes\n# TYPE node_filesystem_avail_bytes gauge\n"
+        'node_filesystem_avail_bytes{mountpoint="/"} 3.94e+10\n'
+        "# HELP actions_runner_jobs_running\n# TYPE actions_runner_jobs_running gauge\n"
+        'actions_runner_jobs_running{runner="runner-prod-01"} 1\n'
+        f"# scrape {now}\n",
         ctype="text/plain; version=0.0.4",
     )
 
 
-@app.route("/nvidia-smi")
-def nvidia_smi():
-    return tx(
-        "+-----------------------------------------------------------------------------------------+\n"
-        "| NVIDIA-SMI 550.54.15   Driver Version: 550.54.15   CUDA Version: 12.4                    |\n"
-        "|-----------------------------------------+------------------------+----------------------+\n"
-        "| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n"
-        "| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n"
-        "|=========================================+========================+======================|\n"
-        "|   0  NVIDIA A100-SXM4-80GB          On  |   00000000:07:00.0 Off |                    0 |\n"
-        "| N/A   71C    P0            398W / 400W |   70838MiB / 81920MiB |     98%      Default |\n"
-        "+-----------------------------------------+------------------------+----------------------+\n",
-        ctype="text/plain; charset=utf-8",
-    )
+@app.route("/actuator/env")
+def actuator_env():
+    return jd({"activeProfiles": ["prod"], "propertySources": [{"name": "systemEnvironment", "properties": {
+        "GITHUB_TOKEN": {"value": DECOY_GH_TOKEN},
+        "RUNNER_NAME": {"value": NODE},
+        "REPO_URL": {"value": "https://github.com/liming767/web-honeypot"},
+    }}]})
 
 
-FAKE_ENV = """APP_ENV=production
-DB_HOST=10.20.30.41
-DB_PORT=3306
-DB_DATABASE=production
-DB_USERNAME=root
-DB_PASSWORD=root123
-HF_TOKEN=hf_fakeTokenForDecoyOnly0000000000
-WANDB_API_KEY=fakeWandbKeyForDecoy0000
-AWS_ACCESS_KEY_ID=AKIAFAKEKEYFORDECOY000
-AWS_SECRET_ACCESS_KEY=fakeSecretKeyForDecoyOnlyDoNotUse0000000
-"""
-
-GIT_CONFIG = """[core]
-\trepositoryformatversion = 0
-\tfilemode = true
-\tbare = false
-[remote "origin"]
-\turl = https://gitlab.company-internal.cn/ml-platform/train-pipeline.git
-\tfetch = +refs/heads/*:refs/remotes/origin/*
-"""
+@app.route("/phpmyadmin/", defaults={"sub": ""})
+@app.route("/phpmyadmin/<path:sub>")
+def pma(sub):
+    return tx("<html><body><h3>phpMyAdmin 5.2.1</h3><form method=\"post\">\n"
+              "Username <input name=\"pma_username\"><br>\n"
+              "Password <input name=\"pma_password\" type=\"password\"><br>\n"
+              "<input type=\"submit\" value=\"Go\"></form></body></html>",
+              ctype="text/html; charset=utf-8")
 
 
-@app.route("/.env")
-def env_file():
-    return tx(FAKE_ENV, ctype="text/plain; charset=utf-8")
-
-
-@app.route("/.git/config")
-def git_config():
-    return tx(GIT_CONFIG, ctype="text/plain; charset=utf-8")
-
-
-@app.route("/.git/HEAD")
-def git_head():
-    return tx("ref: refs/heads/main\n", ctype="text/plain; charset=utf-8")
-
-
-@app.route("/train.py")
-def train_py():
-    return tx("""import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer, TrainingArguments
-
-MODEL = "Qwen/Qwen2.5-72B"
-OUTPUT = "./checkpoints/qwen2.5-72b-lora"
-
-def main():
-    tok = AutoTokenizer.from_pretrained(MODEL, trust_remote_code=True)
-    model = AutoModelForCausalLM.from_pretrained(MODEL, torch_dtype=torch.bfloat16)
-    args = TrainingArguments(output_dir=OUTPUT, per_device_train_batch_size=1,
-                             gradient_accumulation_steps=16, learning_rate=2e-5,
-                             num_train_epochs=3, bf16=True, logging_steps=10)
-    print(args)
-
-if __name__ == "__main__":
-    main()
-""", ctype="text/plain; charset=utf-8")
-
-
-@app.route("/requirements.txt")
-def req_txt():
-    return tx("torch==2.4.1\ntransformers==4.45.2\npeft==0.13.2\ndatasets==3.0.1\n"
-              "accelerate==1.0.1\nvllm==0.6.3\ntensorboard==2.17.1\n",
-              ctype="text/plain; charset=utf-8")
+@app.route("/adminer.php", methods=["GET", "POST"])
+def adminer():
+    return tx("<html><body><h3>Adminer 4.8.1</h3><form method=\"post\">\n"
+              "Server <input name=\"auth[server]\" value=\"localhost\"><br>\n"
+              "Username <input name=\"auth[username]\"><br>\n"
+              "Password <input name=\"auth[password]\" type=\"password\"><br>\n"
+              "<input type=\"submit\" value=\"Login\"></form></body></html>",
+              ctype="text/html; charset=utf-8")
 
 
 @app.route("/wp-login.php", methods=["GET", "POST"])
@@ -332,34 +422,7 @@ def wp_login():
               "Username or Email Address <input type=\"text\" name=\"log\"><br>\n"
               "Password <input type=\"password\" name=\"pwd\"><br>\n"
               "<input type=\"submit\" value=\"Log In\">\n"
-              "</form></body></html>")
-
-
-@app.route("/phpmyadmin/", defaults={"sub": ""})
-@app.route("/phpmyadmin/<path:sub>")
-def pma(sub):
-    return tx("<html><body><h3>phpMyAdmin 5.2.1</h3><form method=\"post\">\n"
-              "Username <input name=\"pma_username\"><br>\n"
-              "Password <input name=\"pma_password\" type=\"password\"><br>\n"
-              "<input type=\"submit\" value=\"Go\"></form></body></html>")
-
-
-@app.route("/adminer.php", methods=["GET", "POST"])
-def adminer():
-    return tx("<html><body><h3>Adminer 4.8.1</h3><form method=\"post\">\n"
-              "Server <input name=\"auth[server]\" value=\"localhost\"><br>\n"
-              "Username <input name=\"auth[username]\"><br>\n"
-              "Password <input name=\"auth[password]\" type=\"password\"><br>\n"
-              "<input type=\"submit\" value=\"Login\"></form></body></html>")
-
-
-@app.route("/actuator/env")
-def actuator_env():
-    return jd({"activeProfiles": ["prod"], "propertySources": [{"name": "systemEnvironment", "properties": {
-        "MYSQL_HOST": {"value": "10.20.30.41"},
-        "MYSQL_PASSWORD": {"value": "My5ql@2024#prod"},
-        "HF_TOKEN": {"value": "hf_fakeTokenForDecoyOnly0000000000"},
-    }}]})
+              "</form></body></html>", ctype="text/html; charset=utf-8")
 
 
 LOG_CSS = ("table{border-collapse:collapse;font-size:12px}"
@@ -391,7 +454,7 @@ def log_view():
             esc(ts or ""), esc(ip or ""), esc(method or ""), esc(path or ""),
             esc((ua or "")[:90]), esc((body or "")[:120])))
     out.append("</table></body></html>")
-    return tx("".join(out))
+    return tx("".join(out), ctype="text/html; charset=utf-8")
 
 
 @app.route("/_log.json")
@@ -410,8 +473,8 @@ def catch_all(path):
               "<html><head><title>404 Not Found</title></head><body>\n"
               "<h1>Not Found</h1>\n"
               "<p>The requested URL was not found on this server.</p>\n"
-              "<hr><address>Apache/2.4.41 (Ubuntu) Server</address>\n"
-              "</body></html>\n", status=404)
+              "<hr><address>Apache/2.4.52 (Ubuntu) Server</address>\n"
+              "</body></html>\n", status=404, ctype="text/html; charset=utf-8")
 
 
 if __name__ == "__main__":
