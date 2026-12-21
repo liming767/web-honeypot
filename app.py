@@ -67,6 +67,8 @@ def record_hit():
     return None
 
 
+# ---------------- 诱饵页面 ----------------
+
 WP_PAGE = """<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -115,8 +117,9 @@ def wp_login():
     return Response(wp_page(), mimetype="text/html")
 
 
-@app.route("/wp-admin/")
-def wp_admin():
+@app.route("/wp-admin/", defaults={"sub": ""})
+@app.route("/wp-admin/<path:sub>")
+def wp_admin(sub):
     return Response(wp_page(), mimetype="text/html")
 
 
@@ -131,20 +134,115 @@ DB_USERNAME=root
 DB_PASSWORD=root123
 AWS_ACCESS_KEY_ID=AKIAFAKEKEYFORDECOY000
 AWS_SECRET_ACCESS_KEY=fakeSecretKeyForDecoyOnlyDoNotUse0000000
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.exmail.qq.com
+REDIS_HOST=127.0.0.1
+REDIS_PASSWORD=null
 """
 
+GIT_CONFIG = """[core]
+\trepositoryformatversion = 0
+\tfilemode = true
+\tbare = false
+\tlogallrefupdates = true
+[remote "origin"]
+\turl = https://gitlab.company-internal.cn/ops/production-api.git
+\tfetch = +refs/heads/*:refs/remotes/origin/*
+[branch "master"]
+\tremote = origin
+\tmerge = refs/heads/master
+[user]
+\tname = deploy
+\temail = deploy@company-internal.cn
+"""
 
-@app.route("/.env")
-def fake_env():
-    return Response(FAKE_ENV, mimetype="text/plain")
+SERVER_STATUS = """<html><head><title>Apache Server Status</title></head><body>
+<h1>Apache Server Status for localhost</h1>
+<dl><dt>Server Version: Apache/2.4.41 (Ubuntu) OpenSSL/1.1.1f</dt>
+<dt>Server MPM: prefork</dt><dt>Server Built: 2024-11-05T10:12:33</dt></dl>
+<hr><dl><dt>Current Time: __NOW__</dt>
+<dt>Restart Time: 2025-01-08 03:12:41</dt>
+<dt>Parent Server Config. Generation: 3</dt>
+<dt>Server uptime: 218 days 6 hours 51 minutes 12 seconds</dt>
+<dt>Total accesses: 1843201 - Total Traffic: 12.4 GB</dt>
+<dt>CPU Usage: u122.4 s31.2 cu0 cs0 - .0813% CPU load</dt>
+<dt>2.3 requests/sec - 16.1 kB/second - 7.0 kB/request</dt></dl><hr>
+<table><tr><th>Srv</th><th>PID</th><th>Acc</th><th>M</th><th>CPU</th><th>SS</th><th>Req</th><th>Conn</th><th>Child</th><th>Slot</th><th>Client</th><th>VHost</th><th>Request</th></tr>
+<tr><td>0-0</td><td>21471</td><td>0/12/3812</td><td>W</td><td>0.00</td><td>1</td><td>0</td><td>0.0</td><td>0.00</td><td>0.00</td><td>10.0.2.15</td><td>default</td><td>GET /health HTTP/1.1</td></tr>
+</table></body></html>"""
+
+ACTUATOR_ENV = json.dumps({
+    "activeProfiles": ["prod"],
+    "propertySources": [
+        {"name": "systemEnvironment", "properties": {
+            "MYSQL_HOST": {"value": "10.20.30.41"},
+            "MYSQL_USER": {"value": "app_rw"},
+            "MYSQL_PASSWORD": {"value": "My5ql@2024#prod"},
+            "REDIS_HOST": {"value": "10.20.30.42"},
+            "JWT_SECRET": {"value": "f4k3-jwt-secret-decoy"},
+            "OSS_ACCESS_KEY": {"value": "LTAI5tFakeDecoyKey0000"},
+        }},
+    ],
+}, ensure_ascii=False, indent=2)
+
+SWAGGER = """<!DOCTYPE html><html><head><title>Swagger UI</title></head><body>
+<div id="swagger-ui"><h2>Swagger UI</h2>
+<p>Explore the API endpoints: <a href="/v2/api-docs">/v2/api-docs</a></p></div>
+</body></html>"""
+
+API_DOCS = json.dumps({
+    "swagger": "2.0",
+    "info": {"title": "Internal Admin API", "version": "1.4.2"},
+    "host": "api.internal.local",
+    "basePath": "/api",
+    "paths": {
+        "/user/list": {"get": {"summary": "\u7528\u6237\u5217\u8868"}},
+        "/user/login": {"post": {"summary": "\u767b\u5f55"}},
+        "/admin/backup": {"post": {"summary": "\u5907\u4efd\u6570\u636e\u5e93"}},
+    },
+}, ensure_ascii=False, indent=2)
+
+DECOYS = {
+    ".env": ("text/plain", lambda: FAKE_ENV),
+    ".git/config": ("text/plain", lambda: GIT_CONFIG),
+    ".git/HEAD": ("text/plain", lambda: "ref: refs/heads/master\n"),
+    "server-status": ("text/html", lambda: SERVER_STATUS.replace("__NOW__", str(datetime.datetime.now()))),
+    "actuator/env": ("application/json", lambda: ACTUATOR_ENV),
+    "actuator/health": ("application/json", lambda: '{"status":"UP"}'),
+    "swagger-ui.html": ("text/html", lambda: SWAGGER),
+    "v2/api-docs": ("application/json", lambda: API_DOCS),
+}
 
 
 @app.route("/phpmyadmin/", defaults={"sub": ""})
 @app.route("/phpmyadmin/<path:sub>")
 def fake_pma(sub):
     return Response(
-        "<html><body><h2>phpMyAdmin</h2><form method=post>\n"
-        "\u7528\u6237\u540d <input name=user><br>\u5bc6\u7801 <input name=pass type=password><br>"
+        "<html><body><h2>phpMyAdmin 5.2.1</h2><form method=post action=/phpmyadmin/index.php>\n"
+        "\u7528\u6237\u540d <input name=pma_username><br>\u5bc6\u7801 <input name=pma_password type=password><br>"
+        "<input type=submit value=\u767b\u5f55></form></body></html>",
+        mimetype="text/html",
+    )
+
+
+@app.route("/adminer.php", methods=["GET", "POST"])
+def fake_adminer():
+    return Response(
+        "<html><body><h1>Adminer 4.8.1</h1><form method=post>\n"
+        "\u670d\u52a1\u5668 <input name=auth[server] value=localhost>\n"
+        "\u7528\u6237\u540d <input name=auth[username]>\n\u5bc6\u7801 <input name=auth[password] type=password>\n"
+        "<input type=submit value=\u767b\u5f55></form></body></html>",
+        mimetype="text/html",
+    )
+
+
+@app.route("/console/login/LoginForm.jsp")
+def fake_weblogic():
+    return Response(
+        "<html><head><title>Oracle WebLogic Server Administration Console</title></head>"
+        "<body><h1>Welcome to WebLogic Server 12.2.1.4</h1>"
+        "<form method=post action=/console/login/LoginForm.jsp>"
+        "\u7528\u6237\u540d <input name=j_username> \u5bc6\u7801 <input name=j_password type=password>"
         "<input type=submit value=\u767b\u5f55></form></body></html>",
         mimetype="text/html",
     )
@@ -161,7 +259,10 @@ def log_view():
     total = c.execute("SELECT COUNT(*) FROM hits").fetchone()[0]
     uniq = c.execute("SELECT COUNT(DISTINCT ip) FROM hits").fetchone()[0]
     top = c.execute(
-        "SELECT path,COUNT(*) n FROM hits GROUP BY path ORDER BY n DESC LIMIT 10"
+        "SELECT path,COUNT(*) n FROM hits GROUP BY path ORDER BY n DESC LIMIT 12"
+    ).fetchall()
+    top_ip = c.execute(
+        "SELECT ip,COUNT(*) n FROM hits GROUP BY ip ORDER BY n DESC LIMIT 10"
     ).fetchall()
     c.close()
 
@@ -170,25 +271,29 @@ def log_view():
         "<!DOCTYPE html><html><head><meta charset=utf-8>",
         "<meta http-equiv=refresh content=30>",
         "<title>Honeypot Log</title>",
-        "<style>body{font-family:ui-monospace,Menlo,monospace;background:#111;color:#ddd;padding:16px}",
+        "<style>body{font-family:ui-monospace,Menlo,monospace;background:#0e1116;color:#d6dde6;padding:18px}",
         "table{border-collapse:collapse;width:100%;font-size:12px}",
-        "td,th{border-bottom:1px solid #333;padding:4px 6px;text-align:left;vertical-align:top}",
-        "th{color:#7fd1ff} .ip{color:#ffd479} .p{color:#8fd18f}",
-        "h1{font-size:16px;color:#7fd1ff} .k{color:#ff9f9f}",
+        "td,th{border-bottom:1px solid #263041;padding:4px 6px;text-align:left;vertical-align:top}",
+        "th{color:#6cc7ff;position:sticky;top:0;background:#0e1116}",
+        ".ip{color:#ffcc66} .p{color:#8ee08e} .k{color:#ff9c9c} .dim{color:#7b8794}",
+        "h1{font-size:16px;color:#6cc7ff;margin:0 0 8px} .card{background:#151b24;border:1px solid #263041;padding:10px 14px;margin-bottom:14px;border-radius:6px}",
         "</style></head><body>",
-        "<h1>\U0001f36f Web Honeypot \u5b9e\u65f6\u65e5\u5fd7</h1>",
-        f"<p>\u603b\u8bf7\u6c42 <b>{total}</b> \u00b7 \u72ec\u7acb IP <b>{uniq}</b> \u00b7 30 \u79d2\u81ea\u52a8\u5237\u65b0</p>",
-        "<p>\u70ed\u95e8\u8def\u5f84\uff1a",
+        "<h1>🍯 Web Honeypot 实时日志</h1>",
+        f"<div class=card>总请求 <b>{total}</b> · 独立 IP <b>{uniq}</b> · 30 秒自动刷新 · UTC 时间</div>",
+        "<div class=card><b>热门路径</b><br>",
     ]
     for p, n in top:
-        buf.append(f"<span class=p>{esc(p)}</span>({n}) ")
-    buf.append("</p><table><tr><th>\u65f6\u95f4(UTC)</th><th>IP</th><th>\u65b9\u6cd5</th><th>\u8def\u5f84</th><th>UA</th><th>Body</th></tr>")
+        buf.append(f"<span class=p>{esc(p)}</span> <span class=dim>×{n}</span><br>")
+    buf.append("</div><div class=card><b>最活跃 IP</b><br>")
+    for ip, n in top_ip:
+        buf.append(f"<span class=ip>{esc(ip)}</span> <span class=dim>×{n}</span><br>")
+    buf.append("</div><table><tr><th>时间(UTC)</th><th>IP</th><th>方法</th><th>路径</th><th>UA</th><th>Body</th></tr>")
     for ts, ip, method, path, ua, body in rows:
         buf.append(
-            "<tr><td>{}</td><td class=ip>{}</td><td>{}</td><td class=p>{}</td>"
-            "<td>{}</td><td class=k>{}</td></tr>".format(
+            "<tr><td class=dim>{}</td><td class=ip>{}</td><td>{}</td><td class=p>{}</td>"
+            "<td class=dim>{}</td><td class=k>{}</td></tr>".format(
                 esc(ts or ""), esc(ip or ""), esc(method or ""), esc(path or ""),
-                esc((ua or "")[:120]), esc((body or "")[:160]),
+                esc((ua or "")[:110]), esc((body or "")[:150]),
             )
         )
     buf.append("</table></body></html>")
@@ -214,9 +319,14 @@ def log_json():
 @app.route("/", defaults={"path": ""})
 @app.route("/<path:path>")
 def catch_all(path):
+    key = path.strip("/")
+    if key in DECOYS:
+        ctype, fn = DECOYS[key]
+        return Response(fn(), mimetype=ctype)
     return Response(
         "<!DOCTYPE html><html><head><title>404 Not Found</title></head>"
-        "<body><h1>Not Found</h1><p>The requested URL was not found on this server.</p></body></html>",
+        "<body><h1>Not Found</h1><p>The requested URL was not found on this server.</p>"
+        "<hr><address>Apache/2.4.41 (Ubuntu) Server at localhost Port 80</address></body></html>",
         status=404,
         mimetype="text/html",
     )

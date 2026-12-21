@@ -1,39 +1,49 @@
-# Web Honeypot \U0001f36f
+# Web Honeypot 🍯
 
-\u4e00\u4e2a\u4e00\u952e\u90e8\u7f72\u7684 Web \u871c\u7f50\uff1a\u4f2a\u88c5\u6210 WordPress \u540e\u53f0\uff0c\u8bb0\u5f55\u5168\u7f51\u626b\u63cf\u5668\u7684\u63a2\u6d4b\u3001\u649e\u5e93\u5c1d\u8bd5\u548c\u6f0f\u6d1e\u6316\u6398\u8bf7\u6c42\u3002
+一个一键部署的 Web 蜜罐，伪装成一台**有真实内容的服务器**，记录全网扫描器的探测、撞库与漏洞利用尝试。
 
-## \u5b83\u505a\u4ec0\u4e48
+## 伪装了哪些入口
 
-- \u628a `/wp-login.php` \u4f2a\u88c5\u6210\u771f\u7684 WordPress \u767b\u5f55\u9875\uff0c\u5438\u5f15\u81ea\u52a8\u5316\u5de5\u5177\u53d1\u9001\u8d26\u53f7\u5bc6\u7801
-- `/.env` \u8fd4\u56de\u4e00\u4efd\u5047\u7684 Laravel \u914d\u7f6e\uff08\u542b\u5047 AWS Key\uff09\uff0c\u94a9\u9c7c\u5f0f\u91c7\u96c6\u653b\u51fb\u8005\u884c\u4e3a
-- `/phpmyadmin/` \u4f2a\u88c5\u6570\u636e\u5e93\u767b\u5f55\n- \u8bb0\u5f55\u6bcf\u4e00\u4e2a\u8bf7\u6c42\uff1aIP\u3001\u65f6\u95f4\u3001\u65b9\u6cd5\u3001\u8def\u5f84\u3001UA\u3001POST body
-- `/_log?key=***` \u5b9e\u65f6\u770b\u65e5\u5fd7\uff08\u9875\u9762 30 \u79d2\u81ea\u52a8\u5237\u65b0\uff09
+| 路径 | 伪装成 |
+|---|---|
+| `/wp-login.php` | WordPress 登录页（撞库目标） |
+| `/.env` | Laravel 生产配置，含假数据库密码与假 AWS Key |
+| `/.git/config` | 泄露的 Git 仓库配置，指向内部 GitLab |
+| `/server-status` | Apache 服务器状态页（运行 218 天、184 万次访问） |
+| `/actuator/env` | Spring Boot 环境变量，含假 MySQL / Redis / JWT 密钥 |
+| `/swagger-ui.html` `/v2/api-docs` | 内部管理 API 文档 |
+| `/phpmyadmin/` | phpMyAdmin 5.2.1 登录 |
+| `/adminer.php` | Adminer 4.8.1 |
+| `/console/login/LoginForm.jsp` | WebLogic 12.2.1.4 控制台 |
 
-## \u90e8\u7f72\u65b9\u5f0f\u4e00\uff1aRender\uff08\u63a8\u8350\uff0c\u4e0d\u9700\u8981\u4fe1\u7528\u5361\uff09
+所有访问全量记录：时间、IP、方法、路径、UA、POST body、请求头。
 
-1. \u767b\u5f55 https://render.com \uff08\u652f\u6301 GitHub \u8d26\u53f7\u76f4\u63a5\u767b\u5f55\uff09
-2. \u6253\u5f00 https://render.com/deploy \uff0c\u9009\u62e9\u672c\u4ed3\u5e93
-3. \u70b9 Deploy\uff0c\u7b49 2\u20133 \u5206\u949f\n4. \u5f97\u5230 `https://xxx.onrender.com` \u516c\u7f51\u5730\u5740
+## 部署方式一：Hugging Face Spaces（免费 2 vCPU / 16 GB，只需邮箱）
 
-> \u514d\u8d39\u5c42 15 \u5206\u949f\u65e0\u8bbf\u95ee\u4f1a\u4f11\u7720\uff0c\u6709\u626b\u63cf\u5c31\u4f1a\u88ab\u5524\u9192\u3002
+1. 注册 https://huggingface.co
+2. New → Space → SDK 选 **Docker** → 名称随意 → 可见性选 **Public**
+3. 进入 Space 的 **Files** 页，上传本仓库的 `app.py`、`requirements.txt`、`Dockerfile`
+4. 把 `HF_README.md` 的内容保存为 `README.md`（覆盖原文件）
+5. 在 Space 的 **Settings → Variables** 里加 `HONEYPOT_KEY`，值设成你自己的密码
+6. 等 2–3 分钟构建完，得到 `https://用户名-空间名.hf.space`
 
-## \u90e8\u7f72\u65b9\u5f0f\u4e8c\uff1aHugging Face Spaces\uff08\u53ea\u9700\u90ae\u7bb1\u6ce8\u518c\uff09
+## 部署方式二：Render（免费 512 MB，不需信用卡）
 
-1. \u6ce8\u518c https://huggingface.co\n2. New \u2192 Space \u2192 SDK \u9009 **Docker** \u2192 \u53ef\u89c1\u6027\u9009 Public\n3. \u5728 Space \u7684 Files \u91cc\u4e0a\u4f20 `app.py`\u3001`requirements.txt`\u3001`Dockerfile`\uff0c\u5e76\u628a `HF_README.md` \u5185\u5bb9\u4fdd\u5b58\u4e3a `README.md`
-4. \u7b49\u5efa\u7f6e\u5b8c\u6210\uff0c\u5f97\u5230 `https://\u7528\u6237\u540d-\u7a7a\u95f4\u540d.hf.space`
+1. Fork 本仓库到你的 GitHub
+2. 打开 https://render.com/deploy
+3. 选 fork 后的仓库 → Deploy
+4. 在环境变量里把 `HONEYPOT_KEY` 改成自己的密码
 
-## \u67e5\u770b\u65e5\u5fd7
-
-\u90e8\u7f72\u63a7\u5236\u53f0\u91cc\u628a `HONEYPOT_KEY` \u8bbe\u6210\u4f60\u81ea\u5df1\u7684\u5bc6\u7801\uff0c\u7136\u540e\u8bbf\u95ee\uff1a
+## 查看日志
 
 ```
-https://\u4f60\u7684\u5730\u5740/_log?key=\u4f60\u8bbe\u7684\u5bc6\u7801
+https://你的地址/_log?key=你设的密码
 ```
 
-JSON \u63a5\u53e3\uff1a`/_log.json?key=...`
+页面 30 秒自动刷新，包含总请求数、独立 IP、热门路径、最活跃 IP 排行和明细表。
 
-## \u6ce8\u610f
+## 注意
 
-- \u53ea\u8bb0\u5f55\uff0c\u4e0d\u53cd\u51fb\u3001\u4e0d\u63a2\u6d4b\u5bf9\u65b9
-- \u514d\u8d39\u5bb9\u5668\u6587\u4ef6\u7cfb\u7edf\u662f\u4e34\u65f6\u7684\uff0c\u91cd\u542f\u540e\u65e5\u5fd7\u4f1a\u6e05\u7a7a\uff0c\u91cd\u8981\u6570\u636e\u8bf7\u5b9a\u65f6\u5bfc\u51fa
-- \u4e0d\u8981\u5728\u4e0a\u9762\u767b\u5f55\u4efb\u4f55\u771f\u5b9e\u8d26\u53f7
+- 只记录，不反制、不主动探测对方
+- 免费容器文件系统是临时的，重启后日志清空；重要数据请定时导出 `/_log.json`
+- 不要在蜜罐上登录任何真实账号
