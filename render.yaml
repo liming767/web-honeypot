@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: web-honeypot
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: HONEYPOT_KEY
+        generateValue: true
