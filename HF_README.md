@@ -1,18 +1,18 @@
 ---
-title: Web Honeypot
-emoji: 🍯
-colorFrom: yellow
-colorTo: red
+title: Atlas GPU Honeypot
+emoji: 🖥️
+colorFrom: blue
+colorTo: green
 sdk: docker
 app_port: 7860
 pinned: false
 ---
 
-# Web Honeypot
+# Atlas GPU Cluster — Honeypot
 
-伪装成一台有内容的服务器：WordPress 后台、Laravel `.env`、`.git/config`、Apache `server-status`、Spring `actuator/env`、Swagger、phpMyAdmin、Adminer、WebLogic 控制台。
+伪装成一台跑大模型训练的 GPU 服务器（8 × A100 80GB），暴露 JupyterLab、Ollama、OpenAI 兼容 API、TensorBoard、Prometheus、MLflow 等典型入口。
 
 所有探测请求全量记录。
 
-日志：`/_log?key=<HONEYPOT_KEY>`
-JSON：`/_log.json?key=<HONEYPOT_KEY>`
+- 日志页面：`/_log?key=<HONEYPOT_KEY>`
+- JSON：`/_log.json?key=<HONEYPOT_KEY>`

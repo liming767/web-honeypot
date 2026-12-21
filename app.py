@@ -10,6 +10,7 @@ app = Flask(__name__)
 
 KEY = os.environ.get("HONEYPOT_KEY", "honeypot")
 DB_PATH = os.environ.get("DB_PATH", "/tmp/hits.db")
+NODE = "gpu-node-07"
 
 
 def init_db():
@@ -50,7 +51,7 @@ def record_hit():
     try:
         ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
         try:
-            body = request.get_data(as_text=True)[:800]
+            body = request.get_data(as_text=True)[:1200]
         except Exception:
             body = ""
         save_hit(
@@ -67,203 +68,336 @@ def record_hit():
     return None
 
 
-# ---------------- 诱饵页面 ----------------
+def j(payload, status=200):
+    return Response(json.dumps(payload, ensure_ascii=False), status=status, mimetype="application/json")
 
-WP_PAGE = """<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>\u767b\u5f55 \u2039 \u7ad9\u70b9\u540d \u2014 WordPress</title>
+
+def h(tpl, status=200):
+    return Response(tpl, status=status, mimetype="text/html")
+
+
+# ================= AI 训练平台首页 =================
+
+HOME = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlas GPU Cluster — Training Console</title>
 <style>
-body{background:#f0f0f1;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin:0}
-#login{width:320px;margin:8% auto;background:#fff;border:1px solid #c3c4c7;padding:26px 24px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
-h1{font-size:20px;text-align:center;margin:0 0 24px}
-h1 a{color:#1d2327;text-decoration:none}
-label{display:block;font-size:14px;margin-bottom:16px;color:#1d2327}
-input[type=text],input[type=password]{width:100%;box-sizing:border-box;margin-top:6px;padding:6px 8px;border:1px solid #8c8f94;border-radius:4px;font-size:14px}
-input[type=submit]{width:100%;background:#2271b1;border:none;color:#fff;padding:8px;border-radius:4px;font-size:14px;cursor:pointer}
-.err{background:#fcf0f1;border-left:4px solid #d63638;padding:10px;font-size:13px;margin-bottom:16px}
-</style>
-</head>
-<body class="login login-action-login wp-core-ui">
-<div id="login">
-<h1><a href="/">\u7ad9\u70b9\u540d</a></h1>
-__MSG__
-<form name="loginform" id="loginform" action="/wp-login.php" method="post">
-<label>\u7528\u6237\u540d\u6216\u7535\u5b50\u90ae\u4ef6\u5730\u5740
-<input type="text" name="log" id="user_login" value="" size="20"></label>
-<label>\u5bc6\u7801
-<input type="password" name="pwd" id="user_pass" value="" size="20"></label>
-<input type="submit" name="wp-submit" id="wp-submit" value="\u767b\u5f55">
-</form>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;background:#0b1020;color:#e6edf7}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;border-bottom:1px solid #1e2a44;background:#0e1428}
+.brand{font-weight:700;letter-spacing:.5px}.brand span{color:#4dd4ac}
+nav a{color:#8fa3c8;text-decoration:none;margin-left:22px;font-size:14px}nav a:hover{color:#4dd4ac}
+main{padding:28px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:20px}
+.card{background:#111a2f;border:1px solid #1e2a44;border-radius:10px;padding:16px}
+.card h3{margin:0 0 10px;font-size:14px;color:#8fa3c8;font-weight:500}
+.big{font-size:26px;font-weight:700}.g{color:#4dd4ac}.o{color:#ffb454}
+.bar{height:6px;background:#1b2440;border-radius:3px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#4dd4ac,#2f80ed)}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}
+td,th{border-bottom:1px solid #1e2a44;padding:8px 6px;text-align:left}th{color:#8fa3c8;font-weight:500}
+.tag{font-size:11px;padding:2px 7px;border-radius:99px;background:#1b2440;color:#8fa3c8}
+.tag.run{background:#123a2e;color:#4dd4ac}.tag.wait{background:#3a2f12;color:#ffb454}
+footer{padding:18px 28px;color:#5c6b88;font-size:12px;border-top:1px solid #1e2a44;margin-top:28px}
+</style></head><body>
+<header><div class="brand">ATLAS <span>GPU CLUSTER</span></div>
+<nav><a href="/lab">JupyterLab</a><a href="/tensorboard/">TensorBoard</a><a href="/metrics">Metrics</a><a href="/api/tags">Ollama</a><a href="/v1/models">API</a></nav></header>
+<main>
+<div class="grid">
+ <div class="card"><h3>GPU Utilization</h3><div class="big g">96%</div><div class="bar"><i style="width:96%"></i></div></div>
+ <div class="card"><h3>VRAM (8 × A100 80GB)</h3><div class="big">566 / 640 GB</div><div class="bar"><i style="width:88%"></i></div></div>
+ <div class="card"><h3>Running Jobs</h3><div class="big o">3</div><div style="font-size:12px;color:#8fa3c8;margin-top:6px">2 finetune · 1 inference</div></div>
+ <div class="card"><h3>Node</h3><div class="big" style="font-size:18px">{{NODE}}</div><div style="font-size:12px;color:#8fa3c8;margin-top:6px">ubuntu 22.04 · CUDA 12.4 · driver 550.54</div></div>
 </div>
-</body>
-</html>"""
+<h3 style="margin-top:34px;color:#8fa3c8;font-weight:500">Training Jobs</h3>
+<table><tr><th>Job</th><th>Model</th><th>GPU</th><th>Step</th><th>Loss</th><th>Status</th></tr>
+<tr><td>ft-qwen2.5-72b-lora</td><td>Qwen2.5-72B</td><td>0,1,2,3</td><td>14,208 / 30,000</td><td>0.4127</td><td><span class="tag run">running</span></td></tr>
+<tr><td>ft-llama3-70b-sft</td><td>Llama-3.1-70B</td><td>4,5</td><td>8,912 / 20,000</td><td>0.5833</td><td><span class="tag run">running</span></td></tr>
+<tr><td>vllm-serving</td><td>Qwen2.5-32B-AWQ</td><td>6,7</td><td>—</td><td>—</td><td><span class="tag run">serving</span></td></tr>
+<tr><td>ft-mixtral-8x7b</td><td>Mixtral-8x7B</td><td>—</td><td>queued</td><td>—</td><td><span class="tag wait">pending</span></td></tr>
+</table>
+</main>
+<footer>Atlas Cluster · internal use only · node {{NODE}} · up 216 days</footer>
+</body></html>"""
 
 
-def wp_page(msg=""):
-    block = '<div class="err">' + msg + '</div>' if msg else ""
-    return WP_PAGE.replace("__MSG__", block)
+@app.route("/")
+def home():
+    return h(HOME.replace("{{NODE}}", NODE))
 
 
-@app.route("/wp-login.php", methods=["GET", "POST"])
-def wp_login():
+# ================= Jupyter =================
+
+JUPYTER = """<!DOCTYPE html><html><head><meta charset=utf-8><title>JupyterLab</title>
+<style>body{margin:0;font-family:-apple-system,sans-serif;background:#0e1116;color:#d6dde6}
+#h{background:#1b1f27;padding:8px 16px;font-size:14px;border-bottom:1px solid #2b313b;color:#9aa4b2}
+#m{padding:40px;text-align:center}#b{background:#fff;color:#333;max-width:360px;margin:0 auto;padding:26px;border-radius:4px}
+input{width:100%;padding:8px;margin:6px 0 14px;border:1px solid #ccc;border-radius:3px}
+button{width:100%;padding:9px;background:#f37626;color:#fff;border:none;border-radius:3px;font-size:15px}
+</style></head><body><div id=h>JupyterLab &nbsp;·&nbsp; 4.1.6 &nbsp;·&nbsp; {{NODE}}</div>
+<div id=m><div id=b><h2 style="margin-top:0">Jupyter Server</h2>
+<p style="color:#666;font-size:13px">Password or token:</p>
+<form method=post action=/login><input name=password type=password placeholder="Password or token">
+<button type=submit>Log in</button></form></div></div></body></html>"""
+
+
+@app.route("/lab")
+@app.route("/tree")
+def jupyter():
+    return h(JUPYTER.replace("{{NODE}}", NODE))
+
+
+@app.route("/login", methods=["GET", "POST"])
+def jupyter_login():
     if request.method == "POST":
-        return Response(
-            wp_page("\u9519\u8bef\uff1a\u7528\u6237\u540d\u6216\u5bc6\u7801\u4e0d\u6b63\u786e\u3002"),
-            mimetype="text/html",
-        )
-    return Response(wp_page(), mimetype="text/html")
+        return h(JUPYTER.replace("{{NODE}}", NODE), status=401)
+    return h(JUPYTER.replace("{{NODE}}", NODE))
 
 
-@app.route("/wp-admin/", defaults={"sub": ""})
-@app.route("/wp-admin/<path:sub>")
-def wp_admin(sub):
-    return Response(wp_page(), mimetype="text/html")
+@app.route("/api/kernels")
+def kernels():
+    return j([{
+        "id": "8f3c1a2e-7b41-4d9a-9e02-5c1b7a0f3e88",
+        "name": "python3",
+        "last_activity": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "execution_state": "busy",
+        "connections": 1,
+    }])
 
+
+@app.route("/api/terminals")
+def terminals():
+    return j([{"name": "1", "last_activity": "2026-12-20T09:14:33Z"}])
+
+
+@app.route("/api/status")
+def jstatus():
+    return j({"started": "2026-05-19T02:11:04Z", "last_activity": "2026-12-21T00:00:00Z",
+              "kernels": 1, "connections": 1})
+
+
+# ================= Ollama =================
+
+OLLAMA_MODELS = {
+    "models": [
+        {"name": "qwen2.5:72b-instruct-q4_K_M", "model": "qwen2.5:72b-instruct-q4_K_M",
+         "size": 47400000000, "digest": "a1b2c3d4e5f6",
+         "details": {"format": "gguf", "family": "qwen2", "parameter_size": "72B",
+                     "quantization_level": "Q4_K_M"}},
+        {"name": "llama3.1:70b", "model": "llama3.1:70b",
+         "size": 42900000000, "digest": "0f9e8d7c6b5a",
+         "details": {"format": "gguf", "family": "llama", "parameter_size": "70B",
+                     "quantization_level": "Q4_0"}},
+    ]
+}
+
+
+@app.route("/api/tags")
+def ollama_tags():
+    return j(OLLAMA_MODELS)
+
+
+@app.route("/api/ps")
+def ollama_ps():
+    return j({"models": [{"name": "llama3.1:70b", "size_vram": 42900000000,
+                           "expires_at": "2026-12-21T06:00:00Z"}]})
+
+
+@app.route("/api/generate", methods=["POST"])
+def ollama_generate():
+    return j({"model": "llama3.1:70b", "response": "", "done": True,
+              "error": "model requires more system memory than is available"}, status=500)
+
+
+@app.route("/api/chat", methods=["POST"])
+def ollama_chat():
+    return j({"error": "unauthorized: missing api key"}, status=401)
+
+
+# ================= OpenAI 兼容 =================
+
+@app.route("/v1/models")
+def v1_models():
+    return j({"object": "list", "data": [
+        {"id": "qwen2.5-72b-instruct", "object": "model", "owned_by": "atlas"},
+        {"id": "llama-3.1-70b-instruct", "object": "model", "owned_by": "atlas"},
+        {"id": "qwen2.5-32b-awq", "object": "model", "owned_by": "atlas"},
+    ]})
+
+
+@app.route("/v1/chat/completions", methods=["POST"])
+def v1_chat():
+    return j({"error": {"message": "Incorrect API key provided", "type": "invalid_request_error",
+                         "code": "invalid_api_key"}}, status=401)
+
+
+# ================= TensorBoard =================
+
+TB = """<!DOCTYPE html><html><head><meta charset=utf-8><title>TensorBoard</title>
+<style>body{margin:0;font-family:-apple-system,sans-serif;background:#fff;color:#333}
+#h{background:#ff6f00;color:#fff;padding:10px 18px;font-size:15px}
+#c{padding:24px}.p{border:1px solid #e0e0e0;border-radius:4px;padding:14px;margin-bottom:12px}
+</style></head><body><div id=h>TensorBoard &nbsp;·&nbsp; runs/</div><div id=c>
+<div class=p><b>ft-qwen2.5-72b-lora</b><br><span style="color:#888;font-size:13px">loss 0.4127 · lr 2e-5 · step 14208 · gpu 0,1,2,3</span></div>
+<div class=p><b>ft-llama3-70b-sft</b><br><span style="color:#888;font-size:13px">loss 0.5833 · lr 1e-5 · step 8912 · gpu 4,5</span></div>
+<div class=p><b>eval-qwen2.5-32b</b><br><span style="color:#888;font-size:13px">acc 0.7812 · step 3000</span></div>
+</div></body></html>"""
+
+
+@app.route("/tensorboard/", defaults={"sub": ""})
+@app.route("/tensorboard/<path:sub>")
+def tensorboard(sub):
+    return h(TB)
+
+
+# ================= Prometheus =================
+
+@app.route("/metrics")
+def metrics():
+    now = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    body = f"""# HELP nvidia_gpu_utilization GPU utilization percent
+# TYPE nvidia_gpu_utilization gauge
+nvidia_gpu_utilization{{gpu="0",name="NVIDIA A100-SXM4-80GB",node="{NODE}"}} 98
+nvidia_gpu_utilization{{gpu="1",name="NVIDIA A100-SXM4-80GB",node="{NODE}"}} 96
+nvidia_gpu_utilization{{gpu="2",name="NVIDIA A100-SXM4-80GB",node="{NODE}"}} 97
+nvidia_gpu_utilization{{gpu="3",name="NVIDIA A100-SXM4-80GB",node="{NODE}"}} 95
+# HELP nvidia_gpu_memory_used_bytes VRAM used
+# TYPE nvidia_gpu_memory_used_bytes gauge
+nvidia_gpu_memory_used_bytes{{gpu="0",node="{NODE}"}} 74300000000
+nvidia_gpu_memory_used_bytes{{gpu="1",node="{NODE}"}} 72100000000
+# HELP nvidia_gpu_temperature_celsius GPU temp
+# TYPE nvidia_gpu_temperature_celsius gauge
+nvidia_gpu_temperature_celsius{{gpu="0",node="{NODE}"}} 71
+nvidia_gpu_temperature_celsius{{gpu="1",node="{NODE}"}} 69
+# HELP node_load1 system load
+# TYPE node_load1 gauge
+node_load1 {88.4}
+# HELP training_step_current current global step
+# TYPE training_step_current gauge
+training_step_current{{job="ft-qwen2.5-72b-lora"}} 14208
+# HELP scrape_timestamp last scrape
+# TYPE scrape_timestamp gauge
+scrape_timestamp {now}
+"""
+    return Response(body, mimetype="text/plain; version=0.0.4")
+
+
+@app.route("/nvidia-smi")
+def nvidia_smi():
+    return Response("""+-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 550.54.15   Driver Version: 550.54.15   CUDA Version: 12.4                    |
+|-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-SXM4-80GB          On  |   00000000:07:00.0 Off |                    0 |
+| N/A   71C    P0            398W / 400W |   70838MiB / 81920MiB |     98%      Default |
++-----------------------------------------+------------------------+----------------------+
+""", mimetype="text/plain")
+
+
+# ================= 其他诱饵 =================
 
 FAKE_ENV = """APP_NAME=Laravel
 APP_ENV=production
 APP_KEY=base64:ZmFrZS1rZXktZm9yLWhvbmV5cG90LW9ubHk=
 DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
+DB_HOST=10.20.30.41
 DB_PORT=3306
 DB_DATABASE=production
 DB_USERNAME=root
 DB_PASSWORD=root123
+HF_TOKEN=hf_fakeTokenForDecoyOnly0000000000
+WANDB_API_KEY=fakeWandbKeyForDecoy0000
 AWS_ACCESS_KEY_ID=AKIAFAKEKEYFORDECOY000
 AWS_SECRET_ACCESS_KEY=fakeSecretKeyForDecoyOnlyDoNotUse0000000
-MAIL_MAILER=smtp
-MAIL_HOST=smtp.exmail.qq.com
-REDIS_HOST=127.0.0.1
-REDIS_PASSWORD=null
 """
 
 GIT_CONFIG = """[core]
 \trepositoryformatversion = 0
 \tfilemode = true
 \tbare = false
-\tlogallrefupdates = true
 [remote "origin"]
-\turl = https://gitlab.company-internal.cn/ops/production-api.git
+\turl = https://gitlab.company-internal.cn/ml-platform/train-pipeline.git
 \tfetch = +refs/heads/*:refs/remotes/origin/*
-[branch "master"]
-\tremote = origin
-\tmerge = refs/heads/master
 [user]
 \tname = deploy
 \temail = deploy@company-internal.cn
 """
 
 SERVER_STATUS = """<html><head><title>Apache Server Status</title></head><body>
-<h1>Apache Server Status for localhost</h1>
-<dl><dt>Server Version: Apache/2.4.41 (Ubuntu) OpenSSL/1.1.1f</dt>
-<dt>Server MPM: prefork</dt><dt>Server Built: 2024-11-05T10:12:33</dt></dl>
-<hr><dl><dt>Current Time: __NOW__</dt>
-<dt>Restart Time: 2025-01-08 03:12:41</dt>
-<dt>Parent Server Config. Generation: 3</dt>
-<dt>Server uptime: 218 days 6 hours 51 minutes 12 seconds</dt>
-<dt>Total accesses: 1843201 - Total Traffic: 12.4 GB</dt>
-<dt>CPU Usage: u122.4 s31.2 cu0 cs0 - .0813% CPU load</dt>
-<dt>2.3 requests/sec - 16.1 kB/second - 7.0 kB/request</dt></dl><hr>
-<table><tr><th>Srv</th><th>PID</th><th>Acc</th><th>M</th><th>CPU</th><th>SS</th><th>Req</th><th>Conn</th><th>Child</th><th>Slot</th><th>Client</th><th>VHost</th><th>Request</th></tr>
-<tr><td>0-0</td><td>21471</td><td>0/12/3812</td><td>W</td><td>0.00</td><td>1</td><td>0</td><td>0.0</td><td>0.00</td><td>0.00</td><td>10.0.2.15</td><td>default</td><td>GET /health HTTP/1.1</td></tr>
-</table></body></html>"""
+<h1>Apache Server Status</h1>
+<dl><dt>Server Version: Apache/2.4.41 (Ubuntu)</dt>
+<dt>Server uptime: 216 days 6 hours 51 minutes</dt>
+<dt>Total accesses: 1843201 - Total Traffic: 12.4 GB</dt></dl></body></html>"""
 
 ACTUATOR_ENV = json.dumps({
     "activeProfiles": ["prod"],
-    "propertySources": [
-        {"name": "systemEnvironment", "properties": {
-            "MYSQL_HOST": {"value": "10.20.30.41"},
-            "MYSQL_USER": {"value": "app_rw"},
-            "MYSQL_PASSWORD": {"value": "My5ql@2024#prod"},
-            "REDIS_HOST": {"value": "10.20.30.42"},
-            "JWT_SECRET": {"value": "f4k3-jwt-secret-decoy"},
-            "OSS_ACCESS_KEY": {"value": "LTAI5tFakeDecoyKey0000"},
-        }},
-    ],
+    "propertySources": [{"name": "systemEnvironment", "properties": {
+        "MYSQL_HOST": {"value": "10.20.30.41"},
+        "MYSQL_PASSWORD": {"value": "My5ql@2024#prod"},
+        "HF_TOKEN": {"value": "hf_fakeTokenForDecoyOnly0000000000"},
+        "JWT_SECRET": {"value": "f4k3-jwt-secret-decoy"},
+    }}],
 }, ensure_ascii=False, indent=2)
 
-SWAGGER = """<!DOCTYPE html><html><head><title>Swagger UI</title></head><body>
-<div id="swagger-ui"><h2>Swagger UI</h2>
-<p>Explore the API endpoints: <a href="/v2/api-docs">/v2/api-docs</a></p></div>
-</body></html>"""
-
-API_DOCS = json.dumps({
-    "swagger": "2.0",
-    "info": {"title": "Internal Admin API", "version": "1.4.2"},
-    "host": "api.internal.local",
-    "basePath": "/api",
-    "paths": {
-        "/user/list": {"get": {"summary": "\u7528\u6237\u5217\u8868"}},
-        "/user/login": {"post": {"summary": "\u767b\u5f55"}},
-        "/admin/backup": {"post": {"summary": "\u5907\u4efd\u6570\u636e\u5e93"}},
-    },
-}, ensure_ascii=False, indent=2)
+MLFLOW = json.dumps({"experiments": [
+    {"experiment_id": "1", "name": "ft-qwen2.5-72b-lora", "lifecycle_stage": "active"},
+    {"experiment_id": "2", "name": "ft-llama3-70b-sft", "lifecycle_stage": "active"},
+]}, ensure_ascii=False)
 
 DECOYS = {
     ".env": ("text/plain", lambda: FAKE_ENV),
     ".git/config": ("text/plain", lambda: GIT_CONFIG),
-    ".git/HEAD": ("text/plain", lambda: "ref: refs/heads/master\n"),
-    "server-status": ("text/html", lambda: SERVER_STATUS.replace("__NOW__", str(datetime.datetime.now()))),
+    ".git/HEAD": ("text/plain", lambda: "ref: refs/heads/main\n"),
+    "server-status": ("text/html", lambda: SERVER_STATUS),
     "actuator/env": ("application/json", lambda: ACTUATOR_ENV),
     "actuator/health": ("application/json", lambda: '{"status":"UP"}'),
-    "swagger-ui.html": ("text/html", lambda: SWAGGER),
-    "v2/api-docs": ("application/json", lambda: API_DOCS),
+    "api/2.0/mlflow/experiments/list": ("application/json", lambda: MLFLOW),
+    "swagger-ui.html": ("text/html", lambda: "<html><body><h2>Swagger UI</h2><a href=/v2/api-docs>/v2/api-docs</a></body></html>"),
+    "v2/api-docs": ("application/json", lambda: json.dumps({"swagger": "2.0", "info": {"title": "Atlas Serving API", "version": "1.4.2"}})),
 }
+
+WP_PAGE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Log In ‹ Atlas Blog — WordPress</title>
+<style>body{background:#f0f0f1;font-family:-apple-system,sans-serif}#login{width:320px;margin:8% auto;background:#fff;border:1px solid #c3c4c7;padding:26px 24px}
+input{width:100%;box-sizing:border-box;margin:6px 0 16px;padding:6px 8px;border:1px solid #8c8f94;border-radius:4px}
+input[type=submit]{background:#2271b1;color:#fff;border:none;padding:8px;border-radius:4px}
+</style></head><body><div id="login"><h1 style="font-size:20px;text-align:center">Atlas Blog</h1>
+<form method=post action=/wp-login.php><label>Username or Email Address<input name=log></label>
+<label>Password<input name=pwd type=password></label><input type=submit value="Log In"></form></div></body></html>"""
+
+
+@app.route("/wp-login.php", methods=["GET", "POST"])
+def wp_login():
+    return h(WP_PAGE, status=200 if request.method == "GET" else 200)
 
 
 @app.route("/phpmyadmin/", defaults={"sub": ""})
 @app.route("/phpmyadmin/<path:sub>")
 def fake_pma(sub):
-    return Response(
-        "<html><body><h2>phpMyAdmin 5.2.1</h2><form method=post action=/phpmyadmin/index.php>\n"
-        "\u7528\u6237\u540d <input name=pma_username><br>\u5bc6\u7801 <input name=pma_password type=password><br>"
-        "<input type=submit value=\u767b\u5f55></form></body></html>",
-        mimetype="text/html",
-    )
+    return h("<html><body><h2>phpMyAdmin 5.2.1</h2><form method=post>\n"
+             "Username <input name=pma_username><br>Password <input name=pma_password type=password>\n"
+             "<input type=submit value=Go></form></body></html>")
 
 
 @app.route("/adminer.php", methods=["GET", "POST"])
 def fake_adminer():
-    return Response(
-        "<html><body><h1>Adminer 4.8.1</h1><form method=post>\n"
-        "\u670d\u52a1\u5668 <input name=auth[server] value=localhost>\n"
-        "\u7528\u6237\u540d <input name=auth[username]>\n\u5bc6\u7801 <input name=auth[password] type=password>\n"
-        "<input type=submit value=\u767b\u5f55></form></body></html>",
-        mimetype="text/html",
-    )
+    return h("<html><body><h1>Adminer 4.8.1</h1><form method=post>\n"
+             "Server <input name=auth[server] value=localhost>\nUsername <input name=auth[username]>\n"
+             "Password <input name=auth[password] type=password><input type=submit value=Login></form></body></html>")
 
 
-@app.route("/console/login/LoginForm.jsp")
-def fake_weblogic():
-    return Response(
-        "<html><head><title>Oracle WebLogic Server Administration Console</title></head>"
-        "<body><h1>Welcome to WebLogic Server 12.2.1.4</h1>"
-        "<form method=post action=/console/login/LoginForm.jsp>"
-        "\u7528\u6237\u540d <input name=j_username> \u5bc6\u7801 <input name=j_password type=password>"
-        "<input type=submit value=\u767b\u5f55></form></body></html>",
-        mimetype="text/html",
-    )
-
+# ================= 日志 =================
 
 @app.route("/_log")
 def log_view():
     if request.args.get("key") != KEY:
         abort(404)
     c = sqlite3.connect(DB_PATH, timeout=5)
-    rows = c.execute(
-        "SELECT ts,ip,method,path,ua,body FROM hits ORDER BY id DESC LIMIT 500"
-    ).fetchall()
+    rows = c.execute("SELECT ts,ip,method,path,ua,body FROM hits ORDER BY id DESC LIMIT 500").fetchall()
     total = c.execute("SELECT COUNT(*) FROM hits").fetchone()[0]
     uniq = c.execute("SELECT COUNT(DISTINCT ip) FROM hits").fetchone()[0]
-    top = c.execute(
-        "SELECT path,COUNT(*) n FROM hits GROUP BY path ORDER BY n DESC LIMIT 12"
-    ).fetchall()
-    top_ip = c.execute(
-        "SELECT ip,COUNT(*) n FROM hits GROUP BY ip ORDER BY n DESC LIMIT 10"
-    ).fetchall()
+    top = c.execute("SELECT path,COUNT(*) n FROM hits GROUP BY path ORDER BY n DESC LIMIT 12").fetchall()
+    top_ip = c.execute("SELECT ip,COUNT(*) n FROM hits GROUP BY ip ORDER BY n DESC LIMIT 10").fetchall()
     c.close()
 
     esc = html_mod.escape
@@ -276,10 +410,11 @@ def log_view():
         "td,th{border-bottom:1px solid #263041;padding:4px 6px;text-align:left;vertical-align:top}",
         "th{color:#6cc7ff;position:sticky;top:0;background:#0e1116}",
         ".ip{color:#ffcc66} .p{color:#8ee08e} .k{color:#ff9c9c} .dim{color:#7b8794}",
-        "h1{font-size:16px;color:#6cc7ff;margin:0 0 8px} .card{background:#151b24;border:1px solid #263041;padding:10px 14px;margin-bottom:14px;border-radius:6px}",
+        "h1{font-size:16px;color:#6cc7ff;margin:0 0 8px}",
+        ".card{background:#151b24;border:1px solid #263041;padding:10px 14px;margin-bottom:14px;border-radius:6px}",
         "</style></head><body>",
-        "<h1>🍯 Web Honeypot 实时日志</h1>",
-        f"<div class=card>总请求 <b>{total}</b> · 独立 IP <b>{uniq}</b> · 30 秒自动刷新 · UTC 时间</div>",
+        "<h1>🍯 Atlas GPU Honeypot · 实时日志</h1>",
+        f"<div class=card>总请求 <b>{total}</b> · 独立 IP <b>{uniq}</b> · 30 秒自动刷新 · UTC</div>",
         "<div class=card><b>热门路径</b><br>",
     ]
     for p, n in top:
@@ -297,7 +432,7 @@ def log_view():
             )
         )
     buf.append("</table></body></html>")
-    return Response("".join(buf), mimetype="text/html")
+    return h("".join(buf))
 
 
 @app.route("/_log.json")
@@ -305,18 +440,12 @@ def log_json():
     if request.args.get("key") != KEY:
         abort(404)
     c = sqlite3.connect(DB_PATH, timeout=5)
-    rows = c.execute(
-        "SELECT ts,ip,method,path,ua,body FROM hits ORDER BY id DESC LIMIT 500"
-    ).fetchall()
+    rows = c.execute("SELECT ts,ip,method,path,ua,body FROM hits ORDER BY id DESC LIMIT 500").fetchall()
     c.close()
-    payload = [
-        {"ts": r[0], "ip": r[1], "method": r[2], "path": r[3], "ua": r[4], "body": r[5]}
-        for r in rows
-    ]
-    return Response(json.dumps(payload, ensure_ascii=False, indent=2), mimetype="application/json")
+    payload = [{"ts": r[0], "ip": r[1], "method": r[2], "path": r[3], "ua": r[4], "body": r[5]} for r in rows]
+    return j(payload)
 
 
-@app.route("/", defaults={"path": ""})
 @app.route("/<path:path>")
 def catch_all(path):
     key = path.strip("/")
@@ -326,7 +455,7 @@ def catch_all(path):
     return Response(
         "<!DOCTYPE html><html><head><title>404 Not Found</title></head>"
         "<body><h1>Not Found</h1><p>The requested URL was not found on this server.</p>"
-        "<hr><address>Apache/2.4.41 (Ubuntu) Server at localhost Port 80</address></body></html>",
+        "<hr><address>Apache/2.4.41 (Ubuntu) Server</address></body></html>",
         status=404,
         mimetype="text/html",
     )

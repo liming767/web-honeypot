@@ -1,49 +1,57 @@
-# Web Honeypot 🍯
+# Atlas GPU Honeypot 🖥️
 
-一个一键部署的 Web 蜜罐，伪装成一台**有真实内容的服务器**，记录全网扫描器的探测、撞库与漏洞利用尝试。
+伪装成一台**跑大模型训练的 GPU 服务器**，吸引专门扫描 AI 基础设施的僵尸网络与投毒扫描器。
 
-## 伪装了哪些入口
+## 伪装了什么
 
-| 路径 | 伪装成 |
+首页展示 8 × A100 80GB、96% 利用率、三个正在跑的微调任务（Qwen2.5-72B、Llama-3.1-70B、Mixtral）。
+
+| 入口 | 伪装成 |
 |---|---|
-| `/wp-login.php` | WordPress 登录页（撞库目标） |
-| `/.env` | Laravel 生产配置，含假数据库密码与假 AWS Key |
-| `/.git/config` | 泄露的 Git 仓库配置，指向内部 GitLab |
-| `/server-status` | Apache 服务器状态页（运行 218 天、184 万次访问） |
-| `/actuator/env` | Spring Boot 环境变量，含假 MySQL / Redis / JWT 密钥 |
-| `/swagger-ui.html` `/v2/api-docs` | 内部管理 API 文档 |
-| `/phpmyadmin/` | phpMyAdmin 5.2.1 登录 |
-| `/adminer.php` | Adminer 4.8.1 |
-| `/console/login/LoginForm.jsp` | WebLogic 12.2.1.4 控制台 |
+| `/` | Atlas GPU 训练控制台，含在跑任务、显存占用 |
+| `/lab` `/tree` `/login` | JupyterLab 4.1.6 登录页 |
+| `/api/kernels` `/api/terminals` | Jupyter 内核与终端列表（有内核 = 可执行代码） |
+| `/api/tags` `/api/ps` | Ollama 模型列表（72B、70B） |
+| `/v1/models` `/v1/chat/completions` | OpenAI 兼容 API |
+| `/tensorboard/` | TensorBoard 训练曲线入口 |
+| `/metrics` | Prometheus 指标，含 GPU 利用率、显存、温度 |
+| `/nvidia-smi` | nvidia-smi 输出 |
+| `/.env` | 含假 HF_TOKEN、WANDB_API_KEY、AWS Key |
+| `/.git/config` | 泄露的训练流水线仓库 |
+| `/api/2.0/mlflow/experiments/list` | MLflow 实验列表 |
+| `/wp-login.php` `/phpmyadmin/` `/adminer.php` | 常规 Web 入口 |
 
-所有访问全量记录：时间、IP、方法、路径、UA、POST body、请求头。
+## 会引来什么攻击
 
-## 部署方式一：Hugging Face Spaces（免费 2 vCPU / 16 GB，只需邮箱）
+- 尝试 `POST /api/kernels` 在 Jupyter 里执行命令（挖矿）
+- 尝试 `POST /v1/chat/completions` 白嫖推理
+- 尝试 `/api/generate` 拉模型
+- 抓 `HF_TOKEN` / `WANDB_API_KEY` 后回连
+- 常规 Web 漏洞扫描
+
+## 部署
+
+### 方式一：Hugging Face Spaces（2 vCPU / 16 GB，只需邮箱）
 
 1. 注册 https://huggingface.co
-2. New → Space → SDK 选 **Docker** → 名称随意 → 可见性选 **Public**
-3. 进入 Space 的 **Files** 页，上传本仓库的 `app.py`、`requirements.txt`、`Dockerfile`
-4. 把 `HF_README.md` 的内容保存为 `README.md`（覆盖原文件）
-5. 在 Space 的 **Settings → Variables** 里加 `HONEYPOT_KEY`，值设成你自己的密码
-6. 等 2–3 分钟构建完，得到 `https://用户名-空间名.hf.space`
+2. New → Space → SDK 选 **Docker** → Public
+3. Files 页上传 `app.py`、`requirements.txt`、`Dockerfile`，把 `HF_README.md` 内容存为 `README.md`
+4. Settings → Variables 加 `HONEYPOT_KEY`
+5. 等 2–3 分钟，得到 `https://用户名-空间名.hf.space`
 
-## 部署方式二：Render（免费 512 MB，不需信用卡）
+### 方式二：Render（512 MB，不需信用卡）
 
-1. Fork 本仓库到你的 GitHub
-2. 打开 https://render.com/deploy
-3. 选 fork 后的仓库 → Deploy
-4. 在环境变量里把 `HONEYPOT_KEY` 改成自己的密码
+1. Fork 本仓库 → https://render.com/deploy → 选仓库 → Deploy
+2. 环境变量里改 `HONEYPOT_KEY`
 
-## 查看日志
+## 看日志
 
 ```
 https://你的地址/_log?key=你设的密码
 ```
 
-页面 30 秒自动刷新，包含总请求数、独立 IP、热门路径、最活跃 IP 排行和明细表。
-
 ## 注意
 
-- 只记录，不反制、不主动探测对方
-- 免费容器文件系统是临时的，重启后日志清空；重要数据请定时导出 `/_log.json`
+- 只记录，不反制
+- 免费容器文件系统临时，重启日志清空，重要数据定时导出
 - 不要在蜜罐上登录任何真实账号
