@@ -1,32 +1,39 @@
-URL=https://soccer-job-ports-burn.trycloudflare.com
-LOCAL=000
-EDGE=502
+URL=https://cooling-assign-petersburg-mother.trycloudflare.com
+LOCAL=200
+EDGE=200
 --- app.log ---
-  File "/home/runner/work/web-honeypot/web-honeypot/app.py", line 318
-    return tx("ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIdecoydecoydecoydecoydecoydecoydecoydecoydecoy decoy@build
-              ^
-SyntaxError: unterminated string literal (detected at line 318)
+ * Serving Flask app 'app'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:7860
+ * Running on http://10.0.140.42:7860
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [21/Dec/2026 14:33:38] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [21/Dec/2026 14:34:08] "GET / HTTP/1.1" 200 -
 --- cf.log ---
-2026-12-21T14:31:43Z INF |  TCP Connectivity  region2.v2.argotunnel.com  PASS    HTTP/2 connection successful  |
-2026-12-21T14:31:43Z INF |  Cloudflare API    api.cloudflare.com:443     PASS    API is reachable              |
-2026-12-21T14:31:43Z INF |                                                                                     |
-2026-12-21T14:31:43Z INF |  SUMMARY: Environment is healthy. cloudflared will use 'quic' as primary protocol.  |
-2026-12-21T14:31:43Z INF +-------------------------------------------------------------------------------------+
-2026-12-21T14:31:43Z INF precheck component="DNS Resolution" details="DNS Resolved successfully" run_id=f8e9e827-ea87-4003-9de0-1a914facc496 status=pass target=region1.v2.argotunnel.com
-2026-12-21T14:31:43Z INF precheck component="DNS Resolution" details="DNS Resolved successfully" run_id=f8e9e827-ea87-4003-9de0-1a914facc496 status=pass target=region2.v2.argotunnel.com
-2026-12-21T14:31:43Z INF precheck component="UDP Connectivity" details="QUIC connection successful" run_id=f8e9e827-ea87-4003-9de0-1a914facc496 status=pass target=region1.v2.argotunnel.com
-2026-12-21T14:31:43Z INF precheck component="UDP Connectivity" details="QUIC connection successful" run_id=f8e9e827-ea87-4003-9de0-1a914facc496 status=pass target=region2.v2.argotunnel.com
-2026-12-21T14:31:43Z INF precheck component="TCP Connectivity" details="HTTP/2 connection successful" run_id=f8e9e827-ea87-4003-9de0-1a914facc496 status=pass target=region1.v2.argotunnel.com
-2026-12-21T14:31:43Z INF precheck component="TCP Connectivity" details="HTTP/2 connection successful" run_id=f8e9e827-ea87-4003-9de0-1a914facc496 status=pass target=region2.v2.argotunnel.com
-2026-12-21T14:31:43Z INF precheck component="Cloudflare API" details="API is reachable" run_id=f8e9e827-ea87-4003-9de0-1a914facc496 status=pass target=api.cloudflare.com:443
-2026-12-21T14:31:43Z INF precheck complete hard_fail=false run_id=f8e9e827-ea87-4003-9de0-1a914facc496 suggested_protocol=quic
-2026-12-21T14:32:03Z ERR  error="Unable to reach the origin service. The service may be down or it may not be responding to traffic from cloudflared: dial tcp 127.0.0.1:7860: connect: connection refused" connIndex=0 event=1 ingressRule=0 originService=http://127.0.0.1:7860
-2026-12-21T14:32:03Z ERR Request failed error="Unable to reach the origin service. The service may be down or it may not be responding to traffic from cloudflared: dial tcp 127.0.0.1:7860: connect: connection refused" connIndex=0 dest=https://soccer-job-ports-burn.trycloudflare.com/ event=0 ip=198.41.192.37 type=http
+2026-12-21T14:33:49Z INF |  UDP Connectivity  region2.v2.argotunnel.com  PASS    QUIC connection successful    |
+2026-12-21T14:33:49Z INF |  TCP Connectivity  region1.v2.argotunnel.com  PASS    HTTP/2 connection successful  |
+2026-12-21T14:33:49Z INF |  TCP Connectivity  region2.v2.argotunnel.com  PASS    HTTP/2 connection successful  |
+2026-12-21T14:33:49Z INF |  Cloudflare API    api.cloudflare.com:443     PASS    API is reachable              |
+2026-12-21T14:33:49Z INF |                                                                                     |
+2026-12-21T14:33:49Z INF |  SUMMARY: Environment is healthy. cloudflared will use 'quic' as primary protocol.  |
+2026-12-21T14:33:49Z INF +-------------------------------------------------------------------------------------+
+2026-12-21T14:33:49Z INF precheck component="DNS Resolution" details="DNS Resolved successfully" run_id=7c2f83cc-bfc6-49cd-9290-e2decb8f40d3 status=pass target=region1.v2.argotunnel.com
+2026-12-21T14:33:49Z INF precheck component="DNS Resolution" details="DNS Resolved successfully" run_id=7c2f83cc-bfc6-49cd-9290-e2decb8f40d3 status=pass target=region2.v2.argotunnel.com
+2026-12-21T14:33:49Z INF precheck component="UDP Connectivity" details="QUIC connection successful" run_id=7c2f83cc-bfc6-49cd-9290-e2decb8f40d3 status=pass target=region1.v2.argotunnel.com
+2026-12-21T14:33:49Z INF precheck component="UDP Connectivity" details="QUIC connection successful" run_id=7c2f83cc-bfc6-49cd-9290-e2decb8f40d3 status=pass target=region2.v2.argotunnel.com
+2026-12-21T14:33:49Z INF precheck component="TCP Connectivity" details="HTTP/2 connection successful" run_id=7c2f83cc-bfc6-49cd-9290-e2decb8f40d3 status=pass target=region1.v2.argotunnel.com
+2026-12-21T14:33:49Z INF precheck component="TCP Connectivity" details="HTTP/2 connection successful" run_id=7c2f83cc-bfc6-49cd-9290-e2decb8f40d3 status=pass target=region2.v2.argotunnel.com
+2026-12-21T14:33:49Z INF precheck component="Cloudflare API" details="API is reachable" run_id=7c2f83cc-bfc6-49cd-9290-e2decb8f40d3 status=pass target=api.cloudflare.com:443
+2026-12-21T14:33:49Z INF precheck complete hard_fail=false run_id=7c2f83cc-bfc6-49cd-9290-e2decb8f40d3 suggested_protocol=quic
 --- procs ---
+runner      2346    2345  0 14:33 ?        00:00:00 python app.py
 --- listening ---
 State  Recv-Q Send-Q Local Address:Port  Peer Address:Port
-LISTEN 0      4096         0.0.0.0:22         0.0.0.0:*   
-LISTEN 0      4096      127.0.0.54:53         0.0.0.0:*   
 LISTEN 0      4096   127.0.0.53%lo:53         0.0.0.0:*   
+LISTEN 0      4096         0.0.0.0:22         0.0.0.0:*   
 LISTEN 0      4096       127.0.0.1:20241      0.0.0.0:*   
+LISTEN 0      128          0.0.0.0:7860       0.0.0.0:*   
+LISTEN 0      4096      127.0.0.54:53         0.0.0.0:*   
 LISTEN 0      4096            [::]:22            [::]:*   
