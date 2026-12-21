@@ -1,18 +1,16 @@
 ---
-title: Atlas GPU Honeypot
+title: gpu-node-07
 emoji: 🖥️
-colorFrom: blue
-colorTo: green
+colorFrom: gray
+colorTo: blue
 sdk: docker
 app_port: 7860
 pinned: false
 ---
 
-# Atlas GPU Cluster — Honeypot
+# gpu-node-07
 
-伪装成一台跑大模型训练的 GPU 服务器（8 × A100 80GB），暴露 JupyterLab、Ollama、OpenAI 兼容 API、TensorBoard、Prometheus、MLflow 等典型入口。
+朴素内网服务器蜜罐：Apache 目录列表 + Jupyter + Ollama + OpenAI API + Prometheus。
 
-所有探测请求全量记录。
-
-- 日志页面：`/_log?key=<HONEYPOT_KEY>`
+- 日志：`/_log?key=<HONEYPOT_KEY>`
 - JSON：`/_log.json?key=<HONEYPOT_KEY>`
