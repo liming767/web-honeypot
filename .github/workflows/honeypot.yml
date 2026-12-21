@@ -31,8 +31,8 @@ jobs:
         run: |
           set +e
           nohup gunicorn -w 2 -b 127.0.0.1:7860 app:app > /tmp/app.log 2>&1 &
-          sleep 4
-          echo "LOCAL_STATUS $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:7860/)"
+          sleep 6
+          LOCAL=$(curl -s -o /dev/null -w '%{http_code}' -m 10 http://127.0.0.1:7860/)
 
           curl -sL -o /tmp/cf https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
           chmod +x /tmp/cf
@@ -44,25 +44,32 @@ jobs:
             if [ -n "$URL" ]; then break; fi
             sleep 3
           done
+          sleep 20
 
-          echo "===== PUBLIC_URL ====="
-          echo "$URL"
-          tail -20 /tmp/cf.log
+          P1=$(curl -s -o /dev/null -w '%{http_code}' -m 30 "$URL/")
+          sleep 15
+          P2=$(curl -s -o /dev/null -w '%{http_code}' -m 30 "$URL/")
 
-          echo "===== ROOT SAMPLE ====="
-          curl -s -m 30 "$URL/" | head -30
+          {
+            echo "URL=$URL"
+            echo "LOCAL=$LOCAL"
+            echo "EDGE_TRY1=$P1"
+            echo "EDGE_TRY2=$P2"
+            echo "--- app.log ---"
+            tail -25 /tmp/app.log 2>&1
+            echo "--- cf.log ---"
+            tail -30 /tmp/cf.log 2>&1
+            echo "--- procs ---"
+            ps -ef | grep -E "gunicorn|cloudflared" | grep -v grep
+            echo "--- listen ---"
+            (ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null) | head -10
+          } > /tmp/report.txt 2>&1
 
-          RESULT="URL=$URL"
-          if [ -n "$URL" ]; then
-            CODE=$(curl -s -o /dev/null -w '%{http_code}' -m 30 "$URL/")
-            RESULT="$RESULT\nHTTP=$CODE\nPUBLIC_CHECK=$(curl -s -m 30 "$URL/" | head -5)"
-          fi
-
+          cp /tmp/report.txt LATEST_URL.txt
           git config user.name "honeypot-bot"
           git config user.email "honeypot-bot@users.noreply.github.com"
-          printf '%b\n' "$RESULT" > LATEST_URL.txt
           git add LATEST_URL.txt
-          git commit -m "publish tunnel url" || true
-          git push || true
+          git commit -m "publish diagnostics" || true
+          cat /tmp/report.txt
 
-          sleep 19000
+          sleep 18500
