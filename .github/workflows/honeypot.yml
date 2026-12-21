@@ -1,0 +1,60 @@
+name: honeypot
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "7 */6 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  serve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: install deps
+        run: pip install -r requirements.txt
+
+      - name: run honeypot and tunnel
+        env:
+          PORT: "7860"
+        run: |
+          nohup gunicorn -w 2 -b 127.0.0.1:7860 app:app > /tmp/app.log 2>&1 &
+          sleep 4
+          echo "LOCAL_STATUS $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:7860/)"
+
+          curl -sL -o /tmp/cf https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /tmp/cf
+          nohup /tmp/cf tunnel --url http://127.0.0.1:7860 --no-autoupdate > /tmp/cf.log 2>&1 &
+
+          URL=""
+          for i in $(seq 1 60); do
+            URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/cf.log | head -1)
+            if [ -n "$URL" ]; then break; fi
+            sleep 3
+          done
+
+          echo "===== PUBLIC_URL ====="
+          echo "$URL"
+          echo "===== TUNNEL LOG ====="
+          tail -20 /tmp/cf.log
+
+          {
+            echo "### Honeypot live"
+            echo ""
+            echo "$URL"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "===== ROOT SAMPLE ====="
+          curl -s -m 25 "$URL/" | head -30
+          echo "===== STATS ====="
+          curl -s -m 25 "$URL/_log.json" | head -3
+
+          sleep 19000
