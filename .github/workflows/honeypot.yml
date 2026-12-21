@@ -2,6 +2,9 @@ name: honeypot
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".trigger"
   schedule:
     - cron: "7 */6 * * *"
 
