@@ -1,6 +1,6 @@
-URL=https://spirit-favorites-nor-performing.trycloudflare.com
+URL=https://technologies-pushed-unsigned-collaboration.trycloudflare.com
 LOCAL=000
-EDGE=502
+EDGE=000
 ADMIN_PAGE=disabled
 --- app.log ---
   File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/flask/sansio/app.py", line 650, in add_url_rule
