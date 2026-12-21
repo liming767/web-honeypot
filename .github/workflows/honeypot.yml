@@ -9,7 +9,7 @@ on:
     - cron: "7 */6 * * *"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   serve:
@@ -29,6 +29,7 @@ jobs:
         env:
           PORT: "7860"
         run: |
+          set +e
           nohup gunicorn -w 2 -b 127.0.0.1:7860 app:app > /tmp/app.log 2>&1 &
           sleep 4
           echo "LOCAL_STATUS $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:7860/)"
@@ -46,18 +47,22 @@ jobs:
 
           echo "===== PUBLIC_URL ====="
           echo "$URL"
-          echo "===== TUNNEL LOG ====="
           tail -20 /tmp/cf.log
 
-          {
-            echo "### Honeypot live"
-            echo ""
-            echo "$URL"
-          } >> "$GITHUB_STEP_SUMMARY"
-
           echo "===== ROOT SAMPLE ====="
-          curl -s -m 25 "$URL/" | head -30
-          echo "===== STATS ====="
-          curl -s -m 25 "$URL/_log.json" | head -3
+          curl -s -m 30 "$URL/" | head -30
+
+          RESULT="URL=$URL"
+          if [ -n "$URL" ]; then
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' -m 30 "$URL/")
+            RESULT="$RESULT\nHTTP=$CODE\nPUBLIC_CHECK=$(curl -s -m 30 "$URL/" | head -5)"
+          fi
+
+          git config user.name "honeypot-bot"
+          git config user.email "honeypot-bot@users.noreply.github.com"
+          printf '%b\n' "$RESULT" > LATEST_URL.txt
+          git add LATEST_URL.txt
+          git commit -m "publish tunnel url" || true
+          git push || true
 
           sleep 19000
