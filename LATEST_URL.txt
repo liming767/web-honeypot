@@ -1,39 +1,11 @@
-URL=https://cooling-assign-petersburg-mother.trycloudflare.com
-LOCAL=200
-EDGE=200
+URL=https://spirit-favorites-nor-performing.trycloudflare.com
+LOCAL=000
+EDGE=502
+ADMIN_PAGE=disabled
 --- app.log ---
- * Serving Flask app 'app'
- * Debug mode: off
-[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
- * Running on all addresses (0.0.0.0)
- * Running on http://127.0.0.1:7860
- * Running on http://10.0.140.42:7860
-[33mPress CTRL+C to quit[0m
-127.0.0.1 - - [21/Dec/2026 14:33:38] "GET / HTTP/1.1" 200 -
-127.0.0.1 - - [21/Dec/2026 14:34:08] "GET / HTTP/1.1" 200 -
---- cf.log ---
-2026-12-21T14:33:49Z INF |  UDP Connectivity  region2.v2.argotunnel.com  PASS    QUIC connection successful    |
-2026-12-21T14:33:49Z INF |  TCP Connectivity  region1.v2.argotunnel.com  PASS    HTTP/2 connection successful  |
-2026-12-21T14:33:49Z INF |  TCP Connectivity  region2.v2.argotunnel.com  PASS    HTTP/2 connection successful  |
-2026-12-21T14:33:49Z INF |  Cloudflare API    api.cloudflare.com:443     PASS    API is reachable              |
-2026-12-21T14:33:49Z INF |                                                                                     |
-2026-12-21T14:33:49Z INF |  SUMMARY: Environment is healthy. cloudflared will use 'quic' as primary protocol.  |
-2026-12-21T14:33:49Z INF +-------------------------------------------------------------------------------------+
-2026-12-21T14:33:49Z INF precheck component="DNS Resolution" details="DNS Resolved successfully" run_id=7c2f83cc-bfc6-49cd-9290-e2decb8f40d3 status=pass target=region1.v2.argotunnel.com
-2026-12-21T14:33:49Z INF precheck component="DNS Resolution" details="DNS Resolved successfully" run_id=7c2f83cc-bfc6-49cd-9290-e2decb8f40d3 status=pass target=region2.v2.argotunnel.com
-2026-12-21T14:33:49Z INF precheck component="UDP Connectivity" details="QUIC connection successful" run_id=7c2f83cc-bfc6-49cd-9290-e2decb8f40d3 status=pass target=region1.v2.argotunnel.com
-2026-12-21T14:33:49Z INF precheck component="UDP Connectivity" details="QUIC connection successful" run_id=7c2f83cc-bfc6-49cd-9290-e2decb8f40d3 status=pass target=region2.v2.argotunnel.com
-2026-12-21T14:33:49Z INF precheck component="TCP Connectivity" details="HTTP/2 connection successful" run_id=7c2f83cc-bfc6-49cd-9290-e2decb8f40d3 status=pass target=region1.v2.argotunnel.com
-2026-12-21T14:33:49Z INF precheck component="TCP Connectivity" details="HTTP/2 connection successful" run_id=7c2f83cc-bfc6-49cd-9290-e2decb8f40d3 status=pass target=region2.v2.argotunnel.com
-2026-12-21T14:33:49Z INF precheck component="Cloudflare API" details="API is reachable" run_id=7c2f83cc-bfc6-49cd-9290-e2decb8f40d3 status=pass target=api.cloudflare.com:443
-2026-12-21T14:33:49Z INF precheck complete hard_fail=false run_id=7c2f83cc-bfc6-49cd-9290-e2decb8f40d3 suggested_protocol=quic
---- procs ---
-runner      2346    2345  0 14:33 ?        00:00:00 python app.py
---- listening ---
-State  Recv-Q Send-Q Local Address:Port  Peer Address:Port
-LISTEN 0      4096   127.0.0.53%lo:53         0.0.0.0:*   
-LISTEN 0      4096         0.0.0.0:22         0.0.0.0:*   
-LISTEN 0      4096       127.0.0.1:20241      0.0.0.0:*   
-LISTEN 0      128          0.0.0.0:7860       0.0.0.0:*   
-LISTEN 0      4096      127.0.0.54:53         0.0.0.0:*   
-LISTEN 0      4096            [::]:22            [::]:*   
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/flask/sansio/app.py", line 650, in add_url_rule
+    rule_obj = self.url_rule_class(rule, methods=methods, **options)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/werkzeug/routing/rules.py", line 474, in __init__
+    raise ValueError(f"URL rule '{string}' must start with a slash.")
+ValueError: URL rule '' must start with a slash.
