@@ -11,6 +11,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: honeypot-live
+  cancel-in-progress: true
+
 jobs:
   serve:
     runs-on: ubuntu-latest
@@ -26,12 +30,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip -q
           python -m pip install -q flask
-          python -c "import flask; print('FLASK_OK', flask.__version__)"
+          python -m py_compile app.py && echo SYNTAX_OK
 
-      - name: run honeypot and tunnel
+      - name: serve
         env:
           PORT: "7860"
           PYTHONUNBUFFERED: "1"
+          ADMIN_PATH: ${{ secrets.ADMIN_PATH }}
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
         run: |
           set +e
           nohup python app.py > /tmp/app.log 2>&1 &
@@ -54,29 +60,28 @@ jobs:
             sleep 2
           done
 
-          sleep 25
-          P1=$(curl -s -o /dev/null -w '%{http_code}' -m 30 "$URL/")
+          sleep 20
+          EDGE=$(curl -s -o /dev/null -w '%{http_code}' -m 30 "$URL/")
+
+          ADMIN="disabled"
+          if [ -n "$ADMIN_PATH" ] && [ -n "$ADMIN_KEY" ]; then
+            ADMIN=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "$URL$ADMIN_PATH?k=$ADMIN_KEY")
+          fi
 
           {
             echo "URL=$URL"
             echo "LOCAL=$LOCAL"
-            echo "EDGE=$P1"
+            echo "EDGE=$EDGE"
+            echo "ADMIN_PAGE=$ADMIN"
             echo "--- app.log ---"
-            tail -20 /tmp/app.log 2>&1
-            echo "--- cf.log ---"
-            tail -15 /tmp/cf.log 2>&1
-            echo "--- procs ---"
-            ps -ef | grep -E "python app.py|cloudflared" | grep -v grep
-            echo "--- listening ---"
-            (ss -ltn 2>/dev/null || netstat -ltn 2>/dev/null) | head -8
-          } > /tmp/report.txt 2>&1
+            tail -6 /tmp/app.log 2>&1
+          } > LATEST_URL.txt
 
-          cp /tmp/report.txt LATEST_URL.txt
           git config user.name "honeypot-bot"
           git config user.email "honeypot-bot@users.noreply.github.com"
           git add LATEST_URL.txt
-          git commit -m "publish runner status" || true
+          git commit -m "publish status" || true
           git push || true
-          cat /tmp/report.txt
+          cat LATEST_URL.txt
 
-          sleep 18500
+          sleep 18300
