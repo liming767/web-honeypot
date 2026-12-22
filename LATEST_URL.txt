@@ -1,4 +1,4 @@
-URL=https://core-renewal-humanity-gzip.trycloudflare.com
+URL=https://emacs-investors-kid-groove.trycloudflare.com
 LOCAL=000
 EDGE=502
 ADMIN_PAGE=disabled
