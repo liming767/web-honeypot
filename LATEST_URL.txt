@@ -1,4 +1,4 @@
-URL=https://skating-suits-scan-saints.trycloudflare.com
+URL=https://extraction-glasses-engage-shadow.trycloudflare.com
 LOCAL=000
 EDGE=502
 ADMIN_PAGE=disabled
