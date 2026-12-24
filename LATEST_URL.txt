@@ -1,4 +1,4 @@
-URL=https://tournament-ips-nutritional-holland.trycloudflare.com
+URL=https://marvel-sizes-monday-pot.trycloudflare.com
 LOCAL=000
 EDGE=502
 ADMIN_PAGE=disabled
