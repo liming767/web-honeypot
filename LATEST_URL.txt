@@ -1,4 +1,4 @@
-URL=https://affairs-wrapping-mods-pda.trycloudflare.com
+URL=https://classical-clarke-poems-isaac.trycloudflare.com
 LOCAL=000
 EDGE=502
 ADMIN_PAGE=disabled
