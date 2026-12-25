@@ -1,4 +1,4 @@
-URL=https://country-seller-bless-genes.trycloudflare.com
+URL=https://affairs-wrapping-mods-pda.trycloudflare.com
 LOCAL=000
 EDGE=502
 ADMIN_PAGE=disabled
