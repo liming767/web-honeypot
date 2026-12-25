@@ -1,4 +1,4 @@
-URL=https://marvel-sizes-monday-pot.trycloudflare.com
+URL=https://country-seller-bless-genes.trycloudflare.com
 LOCAL=000
 EDGE=502
 ADMIN_PAGE=disabled
