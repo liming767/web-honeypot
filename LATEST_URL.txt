@@ -1,4 +1,4 @@
-URL=https://physiology-regulated-psp-signed.trycloudflare.com
+URL=https://version-against-hide-fibre.trycloudflare.com
 LOCAL=000
 EDGE=502
 ADMIN_PAGE=disabled
