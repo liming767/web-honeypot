@@ -1,4 +1,4 @@
-URL=https://version-against-hide-fibre.trycloudflare.com
+URL=https://info-washington-moore-compatibility.trycloudflare.com
 LOCAL=000
 EDGE=502
 ADMIN_PAGE=disabled
