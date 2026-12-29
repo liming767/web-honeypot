@@ -1,4 +1,4 @@
-URL=https://producing-pressing-familiar-argued.trycloudflare.com
+URL=https://internal-casinos-manhattan-stocks.trycloudflare.com
 LOCAL=000
 EDGE=000
 ADMIN_PAGE=disabled
