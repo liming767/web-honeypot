@@ -1,4 +1,4 @@
-URL=https://internal-casinos-manhattan-stocks.trycloudflare.com
+URL=https://analog-sunglasses-precious-planets.trycloudflare.com
 LOCAL=000
 EDGE=000
 ADMIN_PAGE=disabled
