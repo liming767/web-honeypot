@@ -1,4 +1,4 @@
-URL=https://analog-sunglasses-precious-planets.trycloudflare.com
+URL=https://shield-drinking-things-showcase.trycloudflare.com
 LOCAL=000
 EDGE=000
 ADMIN_PAGE=disabled
