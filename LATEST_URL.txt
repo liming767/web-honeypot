@@ -1,4 +1,4 @@
-URL=https://dice-prev-friday-tier.trycloudflare.com
+URL=https://isaac-premiere-reunion-custody.trycloudflare.com
 LOCAL=000
 EDGE=502
 ADMIN_PAGE=disabled
