@@ -1,4 +1,4 @@
-URL=https://jet-thread-traveling-hazards.trycloudflare.com
+URL=https://impressive-limits-restored-hidden.trycloudflare.com
 LOCAL=000
 EDGE=502
 ADMIN_PAGE=disabled
