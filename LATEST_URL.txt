@@ -1,4 +1,4 @@
-URL=https://impressive-limits-restored-hidden.trycloudflare.com
+URL=https://steven-charging-speeches-applies.trycloudflare.com
 LOCAL=000
 EDGE=502
 ADMIN_PAGE=disabled
